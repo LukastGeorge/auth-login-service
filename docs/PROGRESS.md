@@ -15,24 +15,24 @@
     springdoc 3.3.0, Testcontainers 2.0.5), Maven Wrapper 3.3.4 → Maven 3.9.16 có ghim SHA-256, khung ứng dụng + `SecurityConfig`
     đóng mặc định, `application.yml`, 3 test tích hợp, `Dockerfile` nhiều tầng (user 10001), `docker-compose.yml` (postgres 18.7,
     redis 8.12.2, mailpit 1.35.1, chỉ đọc, `cap_drop: ALL`), `.env.example`, `.dockerignore`.
-  - Kiểm tra: `./mvnw verify` → 3/3 test qua (cần cờ, xem Tồn đọng); `docker compose up --build` → 4 dịch vụ healthy,
+  - Kiểm tra: `./mvnw verify` → 3/3 test qua; `docker compose up --build` → 4 dịch vụ healthy,
     health 200 `UP`, Swagger 200, đường dẫn lạ 403, `/actuator/env` 403, container chạy uid 10001, `/app` chỉ đọc, log JSON.
     Đã `docker compose down -v`.
 - Quyết định:
+  - Lỗi Java không mở được Unix domain socket trong thư mục tạm của user trên máy dev: Trường chọn sửa ở cấp máy bằng biến
+    `JDK_JAVA_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Temp` (cấp người dùng), không sửa `pom.xml`. Đã kiểm: test qua không cần cờ.
   - Java 25 + Spring Boot 4.2 + Maven; JWT RS256 + JWKS + claim `sid`; refresh token băm SHA-256, xoay vòng, cookie HttpOnly;
     PostgreSQL + Flyway + Redis; modular monolith; tách bảng `sessions`; lỗi theo RFC 9457.
   - Threat model: bị khoá mà sai mật khẩu → 401 (chỉ đúng mật khẩu mới 423); phiên có hạn tuyệt đối 30 ngày.
   - Sprint 0: xoá `docs/_nhap/`, `docs/diagrams/`; dependency theo danh sách đã duyệt; không Lombok/MapStruct.
 - Tồn đọng:
-  - **Lỗi môi trường trên máy dev (Windows):** Java không mở được Unix domain socket trong thư mục tạm của user
-    (`Unable to establish loopback connection`), nên `HttpClient`/`Selector` lỗi. Ứng dụng trong Docker (Linux) không bị.
-    Tạm thời chạy test bằng: `./mvnw verify "-DargLine=-Djdk.net.unixdomain.tmpdir=E:\Workspace\auth-login-server\target"`.
-    Chờ Trường chọn cách sửa lâu dài.
+  - Cảnh báo Mockito tự gắn agent ("self-attaching") khi chạy test trên JDK 25; JDK sau này sẽ chặn → cấu hình Mockito làm
+    `-javaagent` trong surefire ở phần 4.
   - Chưa có remote GitHub → chưa push, chưa tạo được Issues. Trường tự tạo repo công khai.
   - Đề xuất chưa chốt: 2FA và Google đi lại bước 1–3 riêng khi bắt đầu v1.0.
   - Checklist ASVS 5.0 (`docs/asvs-checklist.md`), README, SECURITY.md, CHANGELOG, PR template: làm ở phần 4 hoặc trước release.
 
 ## Việc tiếp theo
-1. Trường review nhánh `chore/0-khung-du-an`, chọn cách sửa lỗi socket trên Windows, rồi merge.
+1. Trường review nhánh `chore/0-khung-du-an` rồi merge.
 2. Sprint 0 phần 4: CI bảo mật (build, test, lint, SAST, quét dependency, Trivy, gitleaks, pre-commit) — chọn công cụ trước.
 3. Trường tạo repo GitHub để CI chạy được.
