@@ -20,8 +20,11 @@ RUN ./mvnw -B -q package -DskipTests \
 # ---------- Tầng 2: chạy ----------
 FROM eclipse-temurin:25.0.5.1_2-jre-alpine
 
-# Chạy bằng user không phải root (threat model 3.6)
-RUN addgroup -S app && adduser -S -G app -u 10001 app
+# Cập nhật các gói hệ điều hành lên bản vá mới nhất của Alpine: image Temurin có thể chậm hơn bản vá vài ngày
+# (Trivy phát hiện busybox/openssl có lỗ hổng HIGH đã có bản vá). Đổi lại: hai lần build cách nhau có thể ra image
+# hơi khác nhau — chấp nhận vì ưu tiên bảo mật. Chạy bằng user không phải root (threat model 3.6).
+RUN apk upgrade --no-cache \
+ && addgroup -S app && adduser -S -G app -u 10001 app
 WORKDIR /app
 
 # Chép theo lớp: dependency ít đổi nằm ở lớp dưới, code ứng dụng hay đổi nằm ở lớp trên cùng
