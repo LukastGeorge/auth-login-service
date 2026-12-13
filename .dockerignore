@@ -1,0 +1,9 @@
+# Chỉ gửi vào Docker những gì cần để build; không bao giờ gửi bí mật hay lịch sử git
+.git/
+.env
+target/
+docs/
+.idea/
+.vscode/
+*.iml
+*.log

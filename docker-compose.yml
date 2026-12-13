@@ -1,0 +1,85 @@
+# Chạy toàn bộ hệ thống ở máy local (US-19).
+#   1. cp .env.example .env   (rồi đổi mật khẩu trong .env)
+#   2. docker compose up --build
+# Swagger: http://localhost:8080/swagger-ui.html · Mailpit (xem email): http://localhost:8025
+# Các cổng chỉ mở trên 127.0.0.1 (máy này), không mở ra mạng ngoài (threat model 3.6).
+# Cổng phía máy đổi được trong .env nếu bị trùng (APP_HOST_PORT, POSTGRES_HOST_PORT, REDIS_HOST_PORT).
+name: auth-login-server
+
+services:
+  app:
+    build: .
+    image: auth-login-server:local
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-8080}:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Thiếu POSTGRES_DB, hãy chép .env.example thành .env}
+      DB_USERNAME: ${POSTGRES_USER:?Thiếu POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Thiếu REDIS_PASSWORD}
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      # Log JSON có cấu trúc khi chạy trong container (NFR-16)
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    # Gia cố container: hệ thống tệp chỉ đọc (trừ /tmp), bỏ mọi Linux capability, cấm leo quyền
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Thiếu POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Thiếu POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      # Từ PostgreSQL 18, image lưu dữ liệu dưới /var/lib/postgresql/<phiên bản>
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8.12.2-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Thiếu REDIS_PASSWORD}"]
+    environment:
+      # redis-cli đọc mật khẩu từ biến này (dùng cho healthcheck), tránh đưa mật khẩu vào dòng lệnh healthcheck
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Thiếu REDIS_PASSWORD}
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"   # giao diện web xem email
+      - "127.0.0.1:1025:1025"   # SMTP
+
+volumes:
+  pgdata:
