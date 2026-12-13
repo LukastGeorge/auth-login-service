@@ -1,0 +1,36 @@
+# SAST: CodeQL phân tích mã nguồn Java tìm lỗi bảo mật (SQL injection, XSS, deserialization...).
+# Kết quả hiện ở tab Security của repo. Miễn phí cho repo công khai.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 2 * * 1" # mỗi thứ Hai, để bắt cả lỗ hổng mới được thêm vào bộ luật
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Phân tích CodeQL (Java)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # để tải kết quả lên tab Security
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: java-kotlin
+          # Không cần build: CodeQL đọc thẳng mã nguồn Java (nhanh, không cần JDK/Maven)
+          build-mode: none
+          # Bộ luật mở rộng về bảo mật, nhiều hơn bộ mặc định
+          queries: security-extended
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: "/language:java-kotlin"

@@ -1,0 +1,101 @@
+# CI chính: build, định dạng, test, độ phủ, quét secret, quét dependency/cấu hình, quét image.
+# Nguyên tắc chuỗi cung ứng:
+#  - Chỉ dùng action của chính GitHub (actions/*), ghim theo commit SHA (tag có thể bị dời, SHA thì không).
+#  - Công cụ bên thứ ba (Trivy, gitleaks) chạy bằng image Docker ghim theo digest, không dùng action bên thứ ba.
+#  - Quyền của token tối thiểu: chỉ đọc nội dung repo.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  build-test:
+    name: Build, định dạng, test, độ phủ
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # verify = biên dịch + Spotless check + test (Testcontainers dùng Docker có sẵn trên runner) + JaCoCo check
+      - name: Maven verify
+        run: ./mvnw -B verify
+      - name: Lưu báo cáo độ phủ
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          retention-days: 7
+
+  secret-scan:
+    name: Quét secret (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # quét toàn bộ lịch sử commit, không chỉ commit cuối
+          persist-credentials: false
+      - name: gitleaks
+        run: >
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" "$GITLEAKS_IMAGE"
+          git /repo --redact --verbose --exit-code 1
+
+  fs-scan:
+    name: Quét dependency và cấu hình (Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # Tải trước dependency vào ~/.m2 để Trivy đọc từ đó. Nếu để Trivy tự tải pom từ Maven Central,
+      # Maven Central có thể trả 429 (đã gặp khi chạy thử trên máy dev).
+      - name: Tải dependency vào bộ nhớ đệm Maven
+        run: ./mvnw -B -q dependency:go-offline
+      # vuln: lỗ hổng đã biết trong dependency Maven · misconfig: Dockerfile
+      # Chỉ chặn HIGH/CRITICAL đã có bản vá (lỗ hổng chưa có bản vá thì không sửa được, chỉ theo dõi)
+      - name: Trivy fs
+        run: >
+          docker run --rm -v "$HOME/.m2/repository:/root/.m2/repository:ro" -v "$PWD:/src" "$TRIVY_IMAGE"
+          fs --offline-scan --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /src
+
+  image-scan:
+    name: Build và quét image (Trivy)
+    needs: build-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t auth-login-server:ci .
+      - name: Trivy image
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE"
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 auth-login-server:ci
