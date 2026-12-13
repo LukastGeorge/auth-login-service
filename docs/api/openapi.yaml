@@ -1,0 +1,684 @@
+openapi: 3.1.0
+info:
+  title: Auth Login Server API
+  version: 0.1.0
+  description: |
+    Hợp đồng API cho mốc v0.1 (thiết kế trước khi code — xem docs/03-design.md Phần 3).
+    Mọi lỗi trả về theo RFC 9457 (ProblemDetail), có thêm `code` và `requestId`.
+servers:
+  - url: http://localhost:8080
+    description: Local (docker compose)
+
+tags:
+  - name: auth
+    description: Đăng ký, xác minh email, đăng nhập, refresh, đăng xuất, mật khẩu (không cần access token trừ khi ghi rõ)
+  - name: me
+    description: Tài khoản của người đang đăng nhập
+  - name: admin
+    description: Quản trị (vai trò ADMIN)
+  - name: public
+    description: Endpoint công khai cho hệ thống khác
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      security: []
+      summary: Đăng ký tài khoản (US-01)
+      description: |
+        Luôn trả 202 nếu dữ liệu hợp lệ, kể cả khi email đã tồn tại (Q1, chống dò email).
+        Hai nhánh có thời gian phản hồi tương đương. Thư cảnh báo gửi tối đa 1 lần/giờ/email.
+        Giới hạn: 5 lần/giờ/IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '202': { description: Đã nhận yêu cầu; kiểm tra email }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/auth/verify-email:
+    post:
+      tags: [auth]
+      operationId: verifyEmail
+      security: []
+      summary: Xác minh email bằng mã trong link (US-02)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenRequest' }
+      responses:
+        '204': { description: Đã xác minh }
+        '400': { $ref: '#/components/responses/InvalidOrExpiredToken' }
+
+  /api/v1/auth/resend-verification:
+    post:
+      tags: [auth]
+      operationId: resendVerification
+      security: []
+      summary: Gửi lại email xác minh (US-02)
+      description: Luôn trả 202. Giới hạn 3 lần/giờ/email và 10 lần/giờ/IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+      responses:
+        '202': { description: Đã nhận yêu cầu }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      summary: Đăng nhập bằng email và mật khẩu (US-03, US-11)
+      description: Giới hạn 20 lần/phút/IP. Sai 5 lần liên tiếp → khoá 15 phút.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/TokenIssued' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: Email hoặc mật khẩu không đúng (cùng một thông báo cho cả hai trường hợp)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '423':
+          description: |
+            Tài khoản đang bị khoá (`ACCOUNT_LOCKED`). Chỉ trả khi mật khẩu **đúng**; đang khoá mà sai mật khẩu thì vẫn 401
+            (threat model TQ1, chống dò email). Có `lockedUntil` nếu là khoá tạm.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      summary: Đổi refresh token lấy cặp token mới (US-04, US-05)
+      description: |
+        Đọc refresh token từ cookie. Token cũ bị đánh dấu đã dùng; nếu một token đã dùng bị gửi lại
+        thì cả phiên bị thu hồi (phát hiện đánh cắp). Phiên có hạn tuyệt đối 30 ngày kể từ lúc đăng nhập (BR-09);
+        quá hạn thì 401 dù refresh token còn hạn.
+      security:
+        - refreshCookie: []
+      responses:
+        '200': { $ref: '#/components/responses/TokenIssued' }
+        '401': { $ref: '#/components/responses/InvalidRefreshToken' }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Đăng xuất phiên hiện tại (US-06)
+      description: Dùng cookie để biết phiên nào; không cần access token (access token có thể đã hết hạn). Luôn trả 204 và xoá cookie.
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: Đã đăng xuất
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ClearRefreshCookie' }
+
+  /api/v1/auth/logout-all:
+    post:
+      tags: [auth]
+      operationId: logoutAll
+      summary: Đăng xuất khỏi mọi thiết bị (US-06)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Mọi phiên đã bị thu hồi
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/ClearRefreshCookie' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/auth/forgot-password:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      security: []
+      summary: Yêu cầu link đặt lại mật khẩu (US-09)
+      description: Luôn trả 202. Giới hạn 3 lần/giờ/email và 10 lần/giờ/IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+      responses:
+        '202': { description: Đã nhận yêu cầu }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/auth/reset-password:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      security: []
+      summary: Đặt mật khẩu mới bằng mã trong link (US-09)
+      description: Thành công → thu hồi mọi phiên, gỡ khoá tạm, gửi email thông báo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204': { description: Đã đặt lại mật khẩu }
+        '400':
+          description: Mã không hợp lệ/hết hạn/đã dùng, hoặc mật khẩu mới không hợp lệ
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Thông tin tài khoản (US-08)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/me/change-password:
+    post:
+      tags: [me]
+      operationId: changePassword
+      summary: Đổi mật khẩu (US-10)
+      description: Thu hồi mọi phiên khác, giữ phiên hiện tại (xác định bằng claim `sid`).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204': { description: Đã đổi mật khẩu }
+        '400':
+          description: Mật khẩu hiện tại sai (`WRONG_PASSWORD`) hoặc mật khẩu mới không hợp lệ
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/me/sessions:
+    get:
+      tags: [me]
+      operationId: listMySessions
+      summary: Danh sách phiên đang hoạt động (US-07)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SessionView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/me/sessions/{sessionId}:
+    delete:
+      tags: [me]
+      operationId: revokeMySession
+      summary: Thu hồi một phiên của mình (US-07)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Đã thu hồi }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/admin/users:
+    get:
+      tags: [admin]
+      operationId: listUsers
+      summary: Danh sách người dùng (US-14)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: email
+          in: query
+          description: Lọc email chứa chuỗi này (không phân biệt hoa thường)
+          schema: { type: string, maxLength: 254 }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/AccountStatus' }
+        - name: role
+          in: query
+          schema: { $ref: '#/components/schemas/Role' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK (sắp xếp theo thời điểm tạo, mới nhất trước)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/admin/users/{userId}/lock:
+    post:
+      tags: [admin]
+      operationId: lockUser
+      summary: Khoá tài khoản (US-15)
+      description: Thu hồi mọi phiên của người bị khoá. Gọi lại khi đã khoá thì vẫn trả 204.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204': { description: Đã khoá }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/SelfModification' }
+
+  /api/v1/admin/users/{userId}/unlock:
+    post:
+      tags: [admin]
+      operationId: unlockUser
+      summary: Mở khoá tài khoản (US-15)
+      description: Gỡ cả khoá của admin lẫn khoá tạm. Gọi lại khi không bị khoá thì vẫn trả 204.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204': { description: Đã mở khoá }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/admin/users/{userId}/role:
+    put:
+      tags: [admin]
+      operationId: changeUserRole
+      summary: Đổi vai trò (US-16)
+      description: Thu hồi mọi phiên của người được đổi để token mới mang vai trò mới.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeRoleRequest' }
+      responses:
+        '204': { description: Đã đổi }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/SelfModification' }
+
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [admin]
+      operationId: listAuditLogs
+      summary: Nhật ký bảo mật (US-17)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: eventType
+          in: query
+          schema: { $ref: '#/components/schemas/AuditEventType' }
+        - name: from
+          in: query
+          description: Từ thời điểm (bao gồm), ISO-8601 UTC
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Đến thời điểm (không bao gồm), ISO-8601 UTC
+          schema: { type: string, format: date-time }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: OK (mới nhất trước)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditLogPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /.well-known/jwks.json:
+    get:
+      tags: [public]
+      operationId: getJwks
+      summary: Khoá công khai để kiểm access token (US-18)
+      security: []
+      responses:
+        '200':
+          description: JSON Web Key Set (RFC 7517)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Jwks' }
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token JWT ký RS256, sống 15 phút (ADR 0003)
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: Refresh token, cookie HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth (ADR 0004)
+
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      description: Số trang, bắt đầu từ 0
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  headers:
+    SetRefreshCookie:
+      description: '`refresh_token=<chuỗi>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800`'
+      schema: { type: string }
+    ClearRefreshCookie:
+      description: '`refresh_token=; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=0`'
+      schema: { type: string }
+    CacheControlNoStore:
+      description: '`no-store` — không cho trình duyệt/proxy lưu phản hồi chứa token'
+      schema: { type: string, const: no-store }
+    RetryAfter:
+      description: Số giây phải chờ trước khi thử lại
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    TokenIssued:
+      description: Đăng nhập/refresh thành công
+      headers:
+        Set-Cookie: { $ref: '#/components/headers/SetRefreshCookie' }
+        Cache-Control: { $ref: '#/components/headers/CacheControlNoStore' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/TokenResponse' }
+    ValidationError:
+      description: Dữ liệu không hợp lệ (`VALIDATION_ERROR`), có danh sách trường lỗi
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InvalidOrExpiredToken:
+      description: Link không hợp lệ, hết hạn hoặc đã dùng (`INVALID_OR_EXPIRED_TOKEN`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Thiếu, sai hoặc hết hạn access token (`UNAUTHORIZED`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InvalidRefreshToken:
+      description: Refresh token không hợp lệ, hết hạn, đã dùng, phiên bị thu hồi hoặc tài khoản bị khoá (`INVALID_REFRESH_TOKEN`); cookie bị xoá
+      headers:
+        Set-Cookie: { $ref: '#/components/headers/ClearRefreshCookie' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Không đủ quyền (`FORBIDDEN`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Không tìm thấy, kể cả khi tài nguyên thuộc về người khác (`NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    SelfModification:
+      description: Admin không được khoá hoặc hạ quyền chính mình (`SELF_MODIFICATION`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Vượt giới hạn tần suất (`TOO_MANY_REQUESTS`)
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+      examples: [an.nguyen@example.com]
+    Password:
+      type: string
+      minLength: 8
+      maxLength: 64
+      description: 8–64 ký tự, tối đa 72 byte UTF-8, không trùng email (BR-02)
+      writeOnly: true
+    Role:
+      type: string
+      enum: [USER, ADMIN]
+    AccountStatus:
+      type: string
+      enum: [UNVERIFIED, ACTIVE, TEMP_LOCKED, ADMIN_LOCKED]
+    AuditEventType:
+      type: string
+      enum: [REGISTERED, EMAIL_VERIFIED, LOGIN_SUCCEEDED, LOGIN_FAILED, ACCOUNT_TEMP_LOCKED,
+             ACCOUNT_ADMIN_LOCKED, ACCOUNT_UNLOCKED, PASSWORD_RESET, PASSWORD_CHANGED,
+             REFRESH_TOKEN_REUSE, ROLE_CHANGED]
+
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { $ref: '#/components/schemas/Password' }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+          description: Không kiểm quy tắc mật khẩu khi đăng nhập, chỉ chặn chuỗi rỗng/quá dài
+    EmailRequest:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+    TokenRequest:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      additionalProperties: false
+      properties:
+        token: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+        newPassword: { $ref: '#/components/schemas/Password' }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      additionalProperties: false
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+        newPassword: { $ref: '#/components/schemas/Password' }
+    ChangeRoleRequest:
+      type: object
+      required: [role]
+      additionalProperties: false
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
+
+    TokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken: { type: string, description: JWT RS256 }
+        tokenType: { type: string, const: Bearer }
+        expiresIn: { type: integer, description: Số giây còn hiệu lực, examples: [900] }
+    UserProfile:
+      type: object
+      required: [id, email, role, emailVerified, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { $ref: '#/components/schemas/Email' }
+        role: { $ref: '#/components/schemas/Role' }
+        emailVerified: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    SessionView:
+      type: object
+      required: [id, createdAt, lastUsedAt, current]
+      properties:
+        id: { type: string, format: uuid }
+        userAgent: { type: [string, 'null'] }
+        ip: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        current: { type: boolean, description: Phiên đang gọi API này (so với claim `sid`) }
+    AdminUserView:
+      type: object
+      required: [id, email, role, status, emailVerified, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { $ref: '#/components/schemas/Email' }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+        emailVerified: { type: boolean }
+        lockedUntil: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    AuditLogView:
+      type: object
+      required: [id, eventType, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        userId: { type: [string, 'null'], format: uuid }
+        eventType: { $ref: '#/components/schemas/AuditEventType' }
+        ip: { type: [string, 'null'] }
+        userAgent: { type: [string, 'null'] }
+        details: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+
+    PageMeta:
+      type: object
+      required: [page, size, totalElements, totalPages]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    AdminUserPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items: { $ref: '#/components/schemas/AdminUserView' }
+    AuditLogPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items: { $ref: '#/components/schemas/AuditLogView' }
+
+    Jwks:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, kid, use, alg, n, e]
+            properties:
+              kty: { type: string, const: RSA }
+              kid: { type: string }
+              use: { type: string, const: sig }
+              alg: { type: string, const: RS256 }
+              n: { type: string }
+              e: { type: string }
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details, có thêm `code` và `requestId`
+      required: [type, title, status, code, requestId]
+      properties:
+        type: { type: string, format: uri-reference, examples: [about:blank] }
+        title: { type: string, examples: [Unauthorized] }
+        status: { type: integer, examples: [401] }
+        detail: { type: string, examples: [Email hoặc mật khẩu không đúng] }
+        instance: { type: string, format: uri-reference, examples: [/api/v1/auth/login] }
+        code:
+          type: string
+          enum: [VALIDATION_ERROR, INVALID_OR_EXPIRED_TOKEN, WRONG_PASSWORD, INVALID_CREDENTIALS,
+                 UNAUTHORIZED, INVALID_REFRESH_TOKEN, FORBIDDEN, NOT_FOUND, SELF_MODIFICATION,
+                 ACCOUNT_LOCKED, TOO_MANY_REQUESTS, INTERNAL_ERROR]
+        requestId: { type: string, description: Mã truy vết, trùng với log phía server }
+        errors:
+          type: array
+          description: Chỉ có khi code = VALIDATION_ERROR
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string, examples: [password] }
+              message: { type: string, examples: [Mật khẩu phải có từ 8 đến 64 ký tự] }
+        lockedUntil:
+          type: string
+          format: date-time
+          description: Chỉ có khi code = ACCOUNT_LOCKED và là khoá tạm
