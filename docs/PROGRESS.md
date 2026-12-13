@@ -1,6 +1,6 @@
 # Tiến độ
 
-## Đang ở bước: 4 — Sprint 0, xong phần 1–4 trên máy (chờ repo GitHub để CI chạy thật — điểm duyệt "Pipeline chạy xanh")
+## Đang ở bước: 5 — Phát triển (Sprint 0 đã duyệt 2026-12-13; chưa bắt đầu issue nào)
 
 ## Phiên gần nhất (2026-12-13)
 - Đã làm:
@@ -29,6 +29,14 @@
   - Trường duyệt phần 4. Cài `pre-commit` 4.7.0 (`pip install --user`, chạy bằng `python -m pre_commit` vì thư mục Scripts
     chưa nằm trong PATH) + `pre-commit install`; chạy thử: toàn repo Passed, commit chứa token giả bị chặn.
   - Nhánh `ci/0-pipeline-bao-mat` merge vào `main`.
+  - Trường tạo repo công khai https://github.com/LukastGeorge/auth-login-service (tên repo khác tên thư mục `auth-login-server`).
+    Theo Trường đồng ý: thêm remote `origin`, push `main` (29 commit, đều đứng tên LukastGeorge, email noreply).
+  - CI lần đầu trên GitHub **xanh toàn bộ**: build/test/độ phủ, gitleaks, Trivy fs, Trivy image, CodeQL (0 cảnh báo).
+    → **Trường duyệt Sprint 0.**
+  - Kiểm tra theo câu hỏi của Trường: `.env` không có trên GitHub (404); `.env.example` chỉ có giá trị giữ chỗ.
+  - Dependabot tự mở 2 PR: #1 nâng image Temurin 25 → 27 (không phải LTS, trái ADR 0002); #2 nâng Maven 3.9.16 → 3.10.3
+    (CI đỏ: runner không tải được Maven, nghi Maven Central chặn tạm thời). Nhánh `chore/0-dependabot-chan-nang-ban-lon`:
+    Dependabot bỏ qua bản lớn của image Docker.
 - Quyết định:
   - Lỗi Java không mở được Unix domain socket trong thư mục tạm của user trên máy dev: Trường chọn sửa ở cấp máy bằng biến
     `JDK_JAVA_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Temp` (cấp người dùng), không sửa `pom.xml`. Đã kiểm: test qua không cần cờ.
@@ -37,11 +45,12 @@
   - Threat model: bị khoá mà sai mật khẩu → 401 (chỉ đúng mật khẩu mới 423); phiên có hạn tuyệt đối 30 ngày.
   - Sprint 0: xoá `docs/_nhap/`, `docs/diagrams/`; dependency theo danh sách đã duyệt; không Lombok/MapStruct.
 - Tồn đọng:
-  - Chưa có remote GitHub → chưa push, CI chưa chạy thật, chưa tạo được Issues. Trường tự tạo repo công khai.
+  - PR Dependabot #1 (Java 27) cần đóng; PR #2 (Maven 3.10.3) cần chạy lại CI rồi review — chờ Trường quyết.
   - Image Trivy/gitleaks trong `ci.yml` không được Dependabot cập nhật → phải cập nhật tay định kỳ.
   - Đề xuất chưa chốt: 2FA và Google đi lại bước 1–3 riêng khi bắt đầu v1.0.
   - Checklist ASVS 5.0 (`docs/asvs-checklist.md`), README, SECURITY.md, CHANGELOG: làm trước release (README có thể làm sớm khi có repo).
 
 ## Việc tiếp theo
-1. Trường tạo repo GitHub công khai → thêm remote, push `main` (cần Trường đồng ý), xem CI chạy xanh → duyệt xong Sprint 0.
-2. Tạo 12 Issue theo `02-requirements.md` mục 6, rồi bước 5: phát triển từng issue (bắt đầu #1 Đăng ký).
+1. Push nhánh `chore/0-dependabot-chan-nang-ban-lon`, mở PR (PR đầu tiên do người mở), CI xanh → merge.
+2. Xử lý 2 PR Dependabot.
+3. Tạo 12 Issue theo `02-requirements.md` mục 6 (Trường xem danh sách trước), rồi làm Issue Đăng ký.

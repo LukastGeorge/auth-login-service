@@ -1,5 +1,8 @@
 # Dependabot: cảnh báo lỗ hổng và tự mở PR cập nhật phiên bản.
 # Gom các bản minor/patch vào một PR mỗi tuần cho mỗi hệ sinh thái, để không bị ngập PR.
+# Image Docker chỉ nhận bản vá và bản minor; KHÔNG nhận bản lớn (major), vì nâng bản lớn là quyết định kiến trúc
+# phải có ADR (ví dụ Java 25 LTS theo ADR 0002 → Dependabot từng đề xuất Java 27, bản không phải LTS;
+# PostgreSQL 18 → 19 cần chuyển đổi dữ liệu).
 # Lưu ý: image Trivy/gitleaks ghi trong .github/workflows/ci.yml (lệnh docker run) không được Dependabot theo dõi,
 # phải cập nhật bằng tay.
 version: 2
@@ -24,8 +27,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
