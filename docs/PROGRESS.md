@@ -1,11 +1,11 @@
 # Tiến độ
 
-## Đang ở bước: 4 — Sprint 0, xong phần 1–2 (chờ Trường review nhánh tài liệu và quyết định về JDK)
+## Đang ở bước: 4 — Sprint 0, xong phần 1–2 (chờ Trường review nhánh tài liệu và duyệt danh sách dependency phần 3)
 
 ## Phiên gần nhất (2026-12-13)
 - Đã làm:
   - Sprint 0 phần 1: `git init`, commit rỗng trên `main`, nhánh `docs/0-tai-lieu-du-an` với 6 commit tài liệu.
-  - Sprint 0 phần 2: cài Temurin JDK 25.0.5 bằng winget.
+  - Sprint 0 phần 2: cài Temurin JDK 25.0.5 bằng winget; theo Trường chọn, đổi JAVA_HOME cấp người dùng từ Microsoft JDK 25.0.3 sang Temurin 25.0.5 → java và Maven cùng dùng 25.0.5.
   - Bước 1: Trường duyệt `02-requirements.md`; Q1–Q3 chọn phương án (a).
   - Kiểm tra vòng đời phiên bản: Spring Boot 3.x đã hết hỗ trợ OSS (30/06/2026); 4.2 ra 19/11/2026, hỗ trợ tới 31/12/2027.
   - Bước 2: viết và được duyệt toàn bộ `03-design.md` (4 phần), ADR 0001–0006 (+ bổ sung `sid` ở ADR 0003),
@@ -24,12 +24,11 @@
 - Tồn đọng:
   - Chưa có remote GitHub → chưa push, chưa tạo được Issues. Trường tự tạo repo công khai.
   - Nhánh `docs/0-tai-lieu-du-an` chờ Trường review và merge vào `main`.
-  - Máy có 2 bản JDK 25: Temurin 25.0.5 (mới cài, đứng đầu PATH) và Microsoft 25.0.3 (có sẵn, JAVA_HOME người dùng, Maven dùng) → chờ Trường chọn giữ bản nào.
   - Git cảnh báo đổi LF → CRLF: nên thêm `.gitattributes` (LF cho mọi tệp văn bản) ở phần 3.
   - Đề xuất chưa chốt: 2FA và Google đi lại bước 1–3 riêng khi bắt đầu v1.0.
   - Checklist ASVS 5.0 (`docs/asvs-checklist.md`) làm ở Sprint 0.
 
 ## Việc tiếp theo
-1. Trường review nhánh `docs/0-tai-lieu-du-an` và chọn bản JDK 25.
+1. Trường review nhánh `docs/0-tai-lieu-du-an` và merge vào `main`.
 2. Sprint 0 phần 3: khung Spring Boot, Docker Compose, `.env.example`, `.gitattributes` (duyệt danh sách dependency trước).
 3. Sprint 0 phần 4: CI bảo mật (chọn công cụ).
