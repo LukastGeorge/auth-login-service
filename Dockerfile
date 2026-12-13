@@ -3,7 +3,7 @@
 # Phiên bản image được ghim (không dùng tag latest) để build lặp lại được và Trivy quét đúng image (ADR 0005).
 
 # ---------- Tầng 1: build ----------
-FROM eclipse-temurin:25.0.5.1_2-jdk-alpine AS build
+FROM eclipse-temurin:27.0.1.1_4-jdk-alpine AS build
 WORKDIR /workspace
 
 # Tải dependency trước, tách khỏi mã nguồn → đổi code không phải tải lại dependency (tận dụng cache của Docker)
@@ -18,7 +18,7 @@ RUN ./mvnw -B -q package -DskipTests \
  && java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted
 
 # ---------- Tầng 2: chạy ----------
-FROM eclipse-temurin:25.0.5.1_2-jre-alpine
+FROM eclipse-temurin:27.0.1.1_4-jre-alpine
 
 # Cập nhật các gói hệ điều hành lên bản vá mới nhất của Alpine: image Temurin có thể chậm hơn bản vá vài ngày
 # (Trivy phát hiện busybox/openssl có lỗ hổng HIGH đã có bản vá). Đổi lại: hai lần build cách nhau có thể ra image
