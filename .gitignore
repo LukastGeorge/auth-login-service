@@ -1,0 +1,26 @@
+# Bí mật — không bao giờ commit (chỉ commit .env.example)
+.env
+*.pem
+*.key
+*.p12
+*.jks
+
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# Log
+*.log
