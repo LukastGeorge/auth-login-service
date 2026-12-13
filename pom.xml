@@ -22,6 +22,12 @@
         <java.version>25</java.version>
         <!-- springdoc không do Spring Boot quản lý; dòng 3.x dành cho Spring Boot 4 -->
         <springdoc.version>3.3.0</springdoc.version>
+        <!-- Công cụ chất lượng (Sprint 0 phần 4) -->
+        <spotless.version>3.12.0</spotless.version>
+        <google-java-format.version>2.0.0</google-java-format.version>
+        <jacoco.version>0.8.16</jacoco.version>
+        <!-- NFR-14: tầng service phải phủ ≥ 80% dòng code -->
+        <coverage.service.minimum>0.80</coverage.service.minimum>
     </properties>
 
     <dependencies>
@@ -120,6 +126,97 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+
+            <!-- Định dạng code: `./mvnw spotless:apply` để tự sửa; `verify` sẽ thất bại nếu code chưa đúng định dạng -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless.version}</version>
+                <configuration>
+                    <java>
+                        <googleJavaFormat>
+                            <version>${google-java-format.version}</version>
+                        </googleJavaFormat>
+                        <removeUnusedImports/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Lấy đường dẫn jar của Mockito để nạp làm Java agent (bên dưới) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Nạp Mockito làm agent khi chạy test, thay vì để Mockito tự gắn vào JVM
+                 (JDK mới cảnh báo và các bản sau sẽ chặn việc tự gắn). @{argLine} giữ lại agent của JaCoCo. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+                </configuration>
+            </plugin>
+
+            <!-- Đo độ phủ test (NFR-14). Báo cáo HTML: target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check-service-coverage</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <!-- Mỗi lớp *Service phải có ≥ 80% dòng code được test chạy qua -->
+                                <rule>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>com.authserver.*.*Service</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>${coverage.service.minimum}</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
