@@ -11,10 +11,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
+import org.junit.platform.commons.util.ExceptionUtils;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ProtocolResolver;
+import org.springframework.core.io.support.SpringFactoriesLoader;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -36,6 +39,11 @@ class JwtKeysTest {
 
   private final ApplicationContextRunner app =
       new ApplicationContextRunner()
+          // Ứng dụng thật tự có bộ đọc "base64:"; ApplicationContextRunner thì phải thêm vào
+          .withInitializer(context ->
+              SpringFactoriesLoader.forDefaultResourceLocation()
+                  .load(ProtocolResolver.class)
+                  .forEach(context::addProtocolResolver))
           .withUserConfiguration(Config.class)
           .withPropertyValues("app.jwt.issuer=test", "app.jwt.access-token-ttl=15m");
 
@@ -113,5 +121,19 @@ class JwtKeysTest {
     app.withPropertyValues("app.jwt.private-key=" + pem("PRIVATE KEY", weak.toPrivateKey()))
         .run(context ->
             assertThat(context).hasFailed().getFailure().rootCause().hasMessageContaining("2048"));
+  }
+
+  @Test // Threat model 3.6: quên tiền tố "base64:" không được làm khoá riêng lọt vào log
+  void unreadableKeyIsNotPrintedInError() throws Exception {
+    var withoutPrefix =
+        pem("PRIVATE KEY", newKey(2048).toPrivateKey()).substring("base64:".length());
+    app.withPropertyValues("app.jwt.private-key=" + withoutPrefix)
+        .run(context ->
+            assertThat(context)
+                .getFailure()
+                .hasStackTraceContaining("Không đọc được khoá JWT")
+                .extracting(ExceptionUtils::readStackTrace)
+                .asString()
+                .doesNotContain(withoutPrefix.substring(0, 60)));
   }
 }

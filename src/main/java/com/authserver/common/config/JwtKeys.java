@@ -7,7 +7,6 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.RSAKey;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyPairGenerator;
@@ -114,8 +113,14 @@ public final class JwtKeys {
       Resource pem, java.util.function.Function<java.io.InputStream, T> converter) {
     try (var input = pem.getInputStream()) {
       return converter.apply(input);
-    } catch (IOException e) {
-      throw new UncheckedIOException("Không đọc được tệp khoá JWT", e);
+    } catch (IOException | RuntimeException e) {
+      // Không kèm lỗi gốc: thông báo của nó chứa nguyên giá trị cấu hình. Quên tiền tố "base64:" là
+      // khoá
+      // riêng bị in ra log (threat model 3.6).
+      throw new IllegalStateException(
+          "Không đọc được khoá JWT ("
+              + e.getClass().getSimpleName()
+              + "). Cần PEM dạng \"file:/đường/dẫn\" hoặc \"base64:<nội dung>\".");
     }
   }
 }
