@@ -84,6 +84,18 @@ public class User {
     this.updatedAt = now;
   }
 
+  void changePassword(String passwordHash, Instant now) {
+    this.passwordHash = passwordHash;
+    this.updatedAt = now;
+  }
+
+  /** Gỡ khoá tạm và đếm lại từ đầu; không đụng tới khoá của admin. */
+  void clearTemporaryLock(Instant now) {
+    this.failedLoginCount = 0;
+    this.lockedUntil = null;
+    this.updatedAt = now;
+  }
+
   public UUID getId() {
     return id;
   }
