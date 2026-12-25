@@ -24,4 +24,8 @@ interface OneTimeTokenRepository extends JpaRepository<OneTimeToken, UUID> {
       WHERE t.userId = :userId AND t.purpose = :purpose AND t.usedAt IS NULL
       """)
   void invalidateAll(UUID userId, OneTimeTokenPurpose purpose, Instant now);
+
+  @Modifying
+  @Query("DELETE FROM OneTimeToken t WHERE t.expiresAt < :cutoff")
+  int deleteExpiredBefore(Instant cutoff);
 }

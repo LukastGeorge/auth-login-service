@@ -1,10 +1,12 @@
 package com.authserver.token;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
@@ -17,4 +19,8 @@ interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT t FROM RefreshToken t WHERE t.tokenHash = :tokenHash")
   Optional<RefreshToken> findForUpdate(String tokenHash);
+
+  @Modifying
+  @Query("DELETE FROM RefreshToken t WHERE t.expiresAt < :cutoff")
+  int deleteExpiredBefore(Instant cutoff);
 }
