@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 
 interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
 
+  Optional<RefreshToken> findByTokenHash(String tokenHash);
+
   /**
    * Khoá dòng: hai request cùng một token phải xếp hàng, không thể cùng đổi thành hai token mới.
    */

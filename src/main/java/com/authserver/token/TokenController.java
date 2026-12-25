@@ -2,12 +2,14 @@ package com.authserver.token;
 
 import com.authserver.common.error.ApiException;
 import com.authserver.common.error.ErrorCode;
+import com.authserver.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 class TokenController {
 
   private final TokenService tokens;
+  private final SessionService sessions;
 
-  TokenController(TokenService tokens) {
+  TokenController(TokenService tokens, SessionService sessions) {
     this.tokens = tokens;
+    this.sessions = sessions;
   }
 
   @PostMapping("/refresh")
@@ -38,5 +42,26 @@ class TokenController {
         .orElseThrow(() ->
             new ApiException(
                 ErrorCode.INVALID_REFRESH_TOKEN, Map.of(), TokenResponses.clearCookie()));
+  }
+
+  @PostMapping("/logout")
+  @Operation(
+      summary = "Đăng xuất phiên hiện tại (US-06)",
+      description = "Dựa vào cookie, không cần access token. Luôn trả 204 và xoá cookie.")
+  ResponseEntity<Void> logout(
+      @Parameter(hidden = true) @CookieValue(TokenResponses.COOKIE) Optional<String> cookie) {
+    cookie.ifPresent(sessions::logout);
+    return loggedOut();
+  }
+
+  @PostMapping("/logout-all")
+  @Operation(summary = "Đăng xuất khỏi mọi thiết bị (US-06)")
+  ResponseEntity<Void> logoutAll(JwtAuthenticationToken authentication) {
+    sessions.revokeAll(CurrentUser.of(authentication).id(), RevokeReason.LOGOUT_ALL);
+    return loggedOut();
+  }
+
+  private static ResponseEntity<Void> loggedOut() {
+    return ResponseEntity.noContent().headers(TokenResponses.clearCookie()).build();
   }
 }
