@@ -33,4 +33,10 @@ public class TestClock extends Clock {
   public Clock withZone(ZoneId zone) {
     throw new UnsupportedOperationException();
   }
+
+  /** Nhảy tới đầu cửa sổ kế tiếp, để test giới hạn tần suất không rơi vào ranh giới hai cửa sổ. */
+  public void alignTo(Duration window) {
+    long seconds = window.toSeconds();
+    advance(Duration.ofSeconds(seconds - instant().getEpochSecond() % seconds));
+  }
 }
