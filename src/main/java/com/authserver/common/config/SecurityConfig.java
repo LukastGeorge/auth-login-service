@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -31,6 +32,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * từ chối cho tới khi issue tương ứng mở nó ra một cách có chủ đích.
  */
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
   private static final int BCRYPT_COST = 12;
@@ -91,6 +93,8 @@ public class SecurityConfig {
                 // Khoá công khai cho dịch vụ khác (US-18)
                 .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json")
                 .permitAll()
+                .requestMatchers("/api/v1/admin/**")
+                .hasRole("ADMIN")
                 // Cần access token hợp lệ, vai trò nào cũng được
                 .requestMatchers("/api/v1/me", "/api/v1/me/**", "/api/v1/auth/logout-all")
                 .authenticated()

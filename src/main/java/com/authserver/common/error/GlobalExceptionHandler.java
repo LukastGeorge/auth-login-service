@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.databind.DatabindException;
@@ -78,6 +79,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         fields = List.of(new FieldProblem(field, "Trường không được hỗ trợ hoặc sai kiểu dữ liệu"));
       }
     }
+    return validationError(fields, e, headers, status, request);
+  }
+
+  /** Tham số trên URL (page, size, email...) vi phạm quy tắc. */
+  @Override
+  protected ResponseEntity<Object> handleHandlerMethodValidationException(
+      HandlerMethodValidationException e,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    var fields =
+        e.getParameterValidationResults().stream()
+            .flatMap(result ->
+                result.getResolvableErrors().stream()
+                    .map(error ->
+                        new FieldProblem(
+                            result.getMethodParameter().getParameterName(),
+                            error.getDefaultMessage())))
+            .toList();
     return validationError(fields, e, headers, status, request);
   }
 

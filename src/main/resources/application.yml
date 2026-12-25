@@ -104,6 +104,10 @@ app:
     # BR-03 và BR-09
     refresh-token-ttl: 7d
     absolute-ttl: 30d
+  bootstrap-admin:
+    # US-13: để trống thì không tạo
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   lockout:
     # BR-05
     max-failures: 5
