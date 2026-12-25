@@ -47,4 +47,25 @@ class RefreshToken {
     this.createdAt = now;
     this.expiresAt = expiresAt;
   }
+
+  UUID getId() {
+    return id;
+  }
+
+  UUID getSessionId() {
+    return sessionId;
+  }
+
+  boolean isExpired(Instant now) {
+    return !now.isBefore(expiresAt);
+  }
+
+  boolean isUsed() {
+    return usedAt != null;
+  }
+
+  void markUsed(Instant now, UUID replacedById) {
+    this.usedAt = now;
+    this.replacedById = replacedById;
+  }
 }
