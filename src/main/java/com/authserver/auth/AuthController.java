@@ -2,7 +2,10 @@ package com.authserver.auth;
 
 import com.authserver.common.error.ApiException;
 import com.authserver.common.error.ErrorCode;
+import com.authserver.common.security.SecureTokens;
 import com.authserver.common.web.ClientInfo;
+import com.authserver.ratelimit.RateLimitRule;
+import com.authserver.ratelimit.RateLimitService;
 import com.authserver.token.TokenResponse;
 import com.authserver.token.TokenResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,11 +31,17 @@ class AuthController {
   private final AuthService auth;
   private final EmailVerificationService emailVerification;
   private final LoginService login;
+  private final RateLimitService rateLimits;
 
-  AuthController(AuthService auth, EmailVerificationService emailVerification, LoginService login) {
+  AuthController(
+      AuthService auth,
+      EmailVerificationService emailVerification,
+      LoginService login,
+      RateLimitService rateLimits) {
     this.auth = auth;
     this.emailVerification = emailVerification;
     this.login = login;
+    this.rateLimits = rateLimits;
   }
 
   @PostMapping("/register")
@@ -55,6 +64,7 @@ class AuthController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Gửi lại email xác minh (US-02)", description = "Luôn trả 202.")
   void resendVerification(@Valid @RequestBody EmailRequest request) {
+    rateLimits.check(RateLimitRule.RESEND_VERIFICATION_EMAIL, SecureTokens.sha256(request.email()));
     emailVerification.resend(request.email());
   }
 
