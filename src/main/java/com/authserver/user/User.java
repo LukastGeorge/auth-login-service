@@ -1,0 +1,88 @@
+package com.authserver.user;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.UuidGenerator;
+
+/**
+ * Người dùng. Không bao giờ trả thẳng ra API (ADR 0006): API dùng DTO riêng, không có passwordHash.
+ *
+ * <p>{@code @DynamicUpdate}: UPDATE chỉ ghi cột đã đổi. Mặc định Hibernate ghi lại mọi cột, nên hai
+ * request cùng lúc có thể ghi đè dữ liệu cũ lên nhau (ví dụ mất lượt đếm sai mật khẩu).
+ */
+@Entity
+@Table(name = "users")
+@DynamicUpdate
+public class User {
+
+  @Id
+  @GeneratedValue
+  @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+  private UUID id;
+
+  @Column(nullable = false, updatable = false, length = 254)
+  private String email;
+
+  @Column(nullable = false, length = 60)
+  private String passwordHash;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 20)
+  private Role role;
+
+  private boolean emailVerified;
+  private int failedLoginCount;
+  private Instant lockedUntil;
+  private Instant adminLockedAt;
+
+  @Column(nullable = false, updatable = false)
+  private Instant createdAt;
+
+  @Column(nullable = false)
+  private Instant updatedAt;
+
+  protected User() {
+    // JPA cần constructor rỗng
+  }
+
+  User(String email, String passwordHash, Role role, boolean emailVerified, Instant now) {
+    this.email = email;
+    this.passwordHash = passwordHash;
+    this.role = role;
+    this.emailVerified = emailVerified;
+    this.createdAt = now;
+    this.updatedAt = now;
+  }
+
+  public UUID getId() {
+    return id;
+  }
+
+  public String getEmail() {
+    return email;
+  }
+
+  public String getPasswordHash() {
+    return passwordHash;
+  }
+
+  public Role getRole() {
+    return role;
+  }
+
+  public boolean isEmailVerified() {
+    return emailVerified;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
+}
