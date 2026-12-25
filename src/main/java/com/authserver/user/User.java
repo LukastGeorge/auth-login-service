@@ -89,8 +89,28 @@ public class User {
     this.updatedAt = now;
   }
 
+  /**
+   * Ghi một lần sai mật khẩu; đủ số lần thì khoá tạm và đếm lại từ 0, để hết khoá người dùng có lại
+   * đủ lượt thử. Chỉ gọi khi đang giữ khoá dòng, nếu không các request đồng thời sẽ đếm thiếu.
+   *
+   * @return true nếu lần sai này làm tài khoản bị khoá
+   */
+  boolean recordFailedLogin(int maxFailures, Instant lockUntil, Instant now) {
+    this.updatedAt = now;
+    this.failedLoginCount++;
+    if (failedLoginCount < maxFailures) {
+      return false;
+    }
+    this.failedLoginCount = 0;
+    this.lockedUntil = lockUntil;
+    return true;
+  }
+
   /** Gỡ khoá tạm và đếm lại từ đầu; không đụng tới khoá của admin. */
   void clearTemporaryLock(Instant now) {
+    if (failedLoginCount == 0 && lockedUntil == null) {
+      return; // đăng nhập bình thường: không tốn một câu UPDATE
+    }
     this.failedLoginCount = 0;
     this.lockedUntil = null;
     this.updatedAt = now;

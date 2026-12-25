@@ -12,10 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
   private final UserRepository users;
+  private final LockoutProperties lockout;
   private final Clock clock;
 
-  UserService(UserRepository users, Clock clock) {
+  UserService(UserRepository users, LockoutProperties lockout, Clock clock) {
     this.users = users;
+    this.lockout = lockout;
     this.clock = clock;
   }
 
@@ -64,6 +66,23 @@ public class UserService {
   public void resetPassword(UUID userId, String passwordHash) {
     var user = users.getReferenceById(userId);
     user.changePassword(passwordHash, clock.instant());
+    user.clearTemporaryLock(clock.instant());
+  }
+
+  /**
+   * Ghi một lần sai mật khẩu (US-11). Nơi gọi phải lấy {@code user} từ {@link #getForUpdate}.
+   *
+   * @return true nếu lần sai này làm tài khoản bị khoá tạm
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public boolean recordFailedLogin(User user) {
+    var now = clock.instant();
+    return user.recordFailedLogin(lockout.maxFailures(), now.plus(lockout.duration()), now);
+  }
+
+  /** Đăng nhập đúng thì bộ đếm về 0 (AC-11.3). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void recordSuccessfulLogin(User user) {
     user.clearTemporaryLock(clock.instant());
   }
 }

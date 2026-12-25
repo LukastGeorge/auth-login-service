@@ -216,7 +216,7 @@ erDiagram
 | **Tách bảng `sessions` khỏi `refresh_tokens`** (bản nháp gộp chung, dùng cột `family_id`) | Đây là cách hiện thực "family" của ADR 0004, không đổi quyết định. Lợi ích: thu hồi một phiên chỉ cần cập nhật **một dòng** `sessions.revoked_at`; liệt kê phiên (US-07) là đọc thẳng bảng `sessions`; user-agent/IP lưu một lần cho cả phiên. |
 | **Không lưu cột trạng thái** tài khoản | Trạng thái được **suy ra** để không bao giờ lệch nhau: `admin_locked_at` có giá trị → `ADMIN_LOCKED`; `locked_until > now()` → `TEMP_LOCKED`; `email_verified` → `ACTIVE`; còn lại `UNVERIFIED` (BR-08). Mở khoá tự quay về đúng trạng thái trước (AC-15.2). |
 | **Khoá tạm thì đặt lại bộ đếm về 0** | Khi sai lần thứ 5: đặt `locked_until = now() + 15 phút` và `failed_login_count = 0`. Hết khoá, người dùng có lại đủ 5 lần thử, không bị khoá ngay ở lần sai đầu tiên. |
-| **Tăng bộ đếm bằng một câu `UPDATE … SET failed_login_count = failed_login_count + 1 … RETURNING`** | Nhiều request đăng nhập sai cùng lúc không làm mất lượt đếm (không đọc rồi ghi ở hai bước). |
+| **Tăng bộ đếm khi đang giữ khoá dòng `users` (`FOR UPDATE`)** *(cập nhật 2026-12-25, trước là một câu `UPDATE … RETURNING`)* | Nhiều request đăng nhập sai cùng lúc phải xếp hàng nên không mất lượt đếm. Đổi cách làm vì đăng nhập đằng nào cũng phải khoá dòng này để kiểm lại mật khẩu vừa so có còn đúng không (tránh mở phiên bằng mật khẩu vừa bị đặt lại). |
 | **Token chỉ lưu bản băm SHA-256** | NFR-01: lộ database cũng không dùng được token. Token ngẫu nhiên 256 bit nên SHA-256 là đủ, không cần bcrypt (bcrypt chỉ cần cho mật khẩu do người đặt, dễ đoán). |
 | **`sessions.expires_at` lưu sẵn lúc đăng nhập** *(cập nhật từ threat model, 2026-12-13)* | Hạn tuyệt đối 30 ngày (BR-09). Lưu thành cột thay vì tính `created_at + 30 ngày` mỗi lần, để đổi cấu hình sau này không làm thay đổi hạn của các phiên đang có. Refresh token mới có hạn = min(now + 7 ngày, `sessions.expires_at`). |
 | **Khoá chính `uuidv7()`** | UUID không đoán được thứ tự như số tự tăng (không lộ số lượng người dùng qua id), nhưng bản v7 có thời gian ở đầu nên chèn vào index nhanh như số tự tăng. Hàm `uuidv7()` có sẵn từ PostgreSQL 18. |
@@ -417,7 +417,7 @@ sequenceDiagram
     else đang bị khoá và đúng mật khẩu
         A-->>C: 423 ACCOUNT_LOCKED (+ lockedUntil nếu khoá tạm)
     else sai mật khẩu
-        A->>DB: UPDATE failed_login_count + 1 RETURNING (lần thứ 5 → locked_until = now + 15 phút, đếm về 0)
+        A->>DB: failed_login_count + 1, đang giữ khoá dòng (lần thứ 5 → locked_until = now + 15 phút, đếm về 0)
         A->>DB: INSERT audit_logs (LOGIN_FAILED / ACCOUNT_TEMP_LOCKED)
         A-->>C: 401 INVALID_CREDENTIALS
     else đúng mật khẩu
