@@ -1,8 +1,33 @@
 # Tiến độ
 
-## Đang ở bước: 5 — Phát triển (Sprint 0 đã duyệt 2026-12-13; chưa bắt đầu issue nào)
+## Đang ở bước: 5 — Phát triển (đang làm v0.1, tạm dừng giữa issue #8)
 
-## Phiên gần nhất (2026-12-13)
+## Phiên gần nhất (2026-12-25) — TẠM DỪNG theo Trường, để dọn ổ đĩa
+- Trường chốt cho lượt này: làm hết 10 issue v0.1, **mỗi issue một nhánh xếp chồng** (nhánh sau tách từ nhánh trước);
+  được push nhánh và mở PR, **không merge** các PR đó (Trường review và merge).
+- Đã làm trên GitHub: merge PR #3; Dependabot tự đóng PR #1, #4; tạo issue #7–#18 (#17, #18 thuộc Sprint 0, đã đóng).
+  Số issue trong `02-requirements.md` mục 6 cộng 6 ra số trên GitHub (#1 → #7 … #10 → #16).
+- Nhánh `feat/7-dang-ky` (US-01), 6 commit, **chỉ có ở máy, chưa push**: mô hình lỗi RFC 9457, requestId, bảng `users` và
+  `one_time_tokens`, gửi email sau commit ở luồng nền, `POST /auth/register`, khung test tích hợp dùng chung.
+  `RegisterTests` 16/16 qua. **Chưa có lần `./mvnw verify` nào chạy trọn** (bị dừng giữa chừng): các lớp test khác, Spotless
+  check và JaCoCo chưa được xác nhận.
+- Nhánh `feat/8-xac-minh-email` (US-02), chỉ có ở máy, 1 commit `wip`: code và 8 test đã viết xong, **compile được, chưa chạy test**.
+- Lệch thiết kế: `one_time_tokens` thành V2 (đăng ký cần ngay), `sessions` thành V3; đã sửa `03-design.md` mục 2.6.
+- Lưu ý khi review: CSRF được bỏ qua cho riêng `/api/**` (lý do ghi trong `SecurityConfig`), không tắt toàn bộ.
+- Tồn đọng của phiên này:
+  - **Lỗi đã xác nhận (vi phạm NFR-03):** khi hai request đăng ký trùng email chạy đồng thời, logger `org.hibernate.orm.jdbc.error`
+    ghi `Detail: Key (email)=(<email đầy đủ>)` vào log. Phải chặn dòng này và thêm test, sửa ở nhánh #7 trước khi push.
+  - `AuthServerApplicationTests` dùng cấu hình khác `IntegrationTest` nên khởi động thêm một ứng dụng và một cặp container;
+    cho nó kế thừa `IntegrationTest` để test nhanh hơn.
+  - PR Dependabot đang mở: #5 (GitHub Actions), #19 (Maven, thay #6) — chưa review.
+  - Máy ít RAM trống (khoảng 1,5 GB), ổ C còn 8,5 GB: test tích hợp chạy chậm.
+
+## Việc tiếp theo
+1. Bật Docker Desktop, ở `feat/7-dang-ky` xử lý hai mục tồn đọng đầu, chạy trọn `./mvnw verify`, push, mở PR (Closes #7).
+2. Rebase `feat/8-xac-minh-email` lên #7, chạy test, đổi tên commit `wip`, push, mở PR (Closes #8).
+3. Làm tiếp #9 (đăng nhập, JWT, JWKS) → #16, rồi README, SECURITY.md, CHANGELOG, checklist ASVS, runbook, đo NFR-08/09.
+
+## Phiên trước (2026-12-13)
 - Đã làm:
   - Bước 1: Trường duyệt `02-requirements.md`; Q1–Q3 chọn phương án (a).
   - Kiểm tra vòng đời phiên bản: Spring Boot 3.x đã hết hỗ trợ OSS (30/06/2026); 4.2 ra 19/11/2026, hỗ trợ tới 31/12/2027.
@@ -45,12 +70,6 @@
   - Threat model: bị khoá mà sai mật khẩu → 401 (chỉ đúng mật khẩu mới 423); phiên có hạn tuyệt đối 30 ngày.
   - Sprint 0: xoá `docs/_nhap/`, `docs/diagrams/`; dependency theo danh sách đã duyệt; không Lombok/MapStruct.
 - Tồn đọng:
-  - PR Dependabot #1 (Java 27) cần đóng; PR #2 (Maven 3.10.3) cần chạy lại CI rồi review — chờ Trường quyết.
   - Image Trivy/gitleaks trong `ci.yml` không được Dependabot cập nhật → phải cập nhật tay định kỳ.
   - Đề xuất chưa chốt: 2FA và Google đi lại bước 1–3 riêng khi bắt đầu v1.0.
   - Checklist ASVS 5.0 (`docs/asvs-checklist.md`), README, SECURITY.md, CHANGELOG: làm trước release (README có thể làm sớm khi có repo).
-
-## Việc tiếp theo
-1. Push nhánh `chore/0-dependabot-chan-nang-ban-lon`, mở PR (PR đầu tiên do người mở), CI xanh → merge.
-2. Xử lý 2 PR Dependabot.
-3. Tạo 12 Issue theo `02-requirements.md` mục 6 (Trường xem danh sách trước), rồi làm Issue Đăng ký.

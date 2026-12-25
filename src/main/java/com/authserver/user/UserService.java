@@ -2,6 +2,7 @@ package com.authserver.user;
 
 import java.time.Clock;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,5 +33,10 @@ public class UserService {
   public User register(String email, String passwordHash) {
     // Flush ngay để vi phạm UNIQUE(email) lộ ra ở đây, không phải lúc commit
     return users.saveAndFlush(new User(email, passwordHash, Role.USER, false, clock.instant()));
+  }
+
+  @Transactional
+  public void markEmailVerified(UUID userId) {
+    users.getReferenceById(userId).markEmailVerified(clock.instant());
   }
 }

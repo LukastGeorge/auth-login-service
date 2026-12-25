@@ -54,4 +54,16 @@ class OneTimeToken {
     this.createdAt = now;
     this.expiresAt = expiresAt;
   }
+
+  UUID getUserId() {
+    return userId;
+  }
+
+  boolean isUsable(Instant now) {
+    return usedAt == null && now.isBefore(expiresAt);
+  }
+
+  void markUsed(Instant now) {
+    this.usedAt = now;
+  }
 }
