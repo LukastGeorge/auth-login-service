@@ -94,6 +94,10 @@ public class User {
     return role;
   }
 
+  public Instant getLockedUntil() {
+    return lockedUntil;
+  }
+
   public boolean isEmailVerified() {
     return emailVerified;
   }

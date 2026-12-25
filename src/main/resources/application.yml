@@ -56,6 +56,8 @@ spring:
         await-termination-period: 20s
 
 server:
+  # Chạy sau reverse proxy thì đặt "native" để lấy IP thật từ X-Forwarded-For. Mặc định không tin header này
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   error:
     # Không trả stack trace / thông báo lỗi nội bộ ra ngoài (NFR-06)
     include-stacktrace: never
@@ -82,6 +84,22 @@ logging:
 
 # Quy tắc nghiệp vụ của ứng dụng (docs/02-requirements.md mục 2)
 app:
+  jwt:
+    issuer: ${JWT_ISSUER:http://localhost:8080}
+    # BR-03
+    access-token-ttl: 15m
+    # PEM PKCS#8: "file:/run/secrets/jwt.pem" hoặc "base64:<nội dung tệp PEM mã hoá base64>"
+    private-key: ${JWT_PRIVATE_KEY:}
+    # Khoá công khai cũ, cách nhau bằng dấu phẩy; dùng trong lúc thay khoá
+    previous-public-keys: ${JWT_PREVIOUS_PUBLIC_KEYS:}
+    # Mặc định thiếu khoá thì ứng dụng không khởi động. Chỉ bật khi chạy thử
+    allow-generated-key: ${JWT_ALLOW_GENERATED_KEY:false}
+  session:
+    # BR-03 và BR-09
+    refresh-token-ttl: 7d
+    absolute-ttl: 30d
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:${FRONTEND_URL:http://localhost:3000}}
   mail:
     from: ${MAIL_FROM:no-reply@auth.localhost}
     # Gốc của link trong email; không bao giờ lấy từ header của request (NFR-19)
