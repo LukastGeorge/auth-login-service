@@ -7,6 +7,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/authserver}
     username: ${DB_USERNAME:authserver}
     password: ${DB_PASSWORD:}
+    hikari:
+      data-source-properties:
+        # Thông báo lỗi của PostgreSQL có phần Detail chứa dữ liệu thật, ví dụ "Key (email)=(an@...)".
+        # Tắt để email không lọt vào log (NFR-03); tên ràng buộc bị vi phạm vẫn còn để điều tra.
+        logServerErrorDetail: false
 
   jpa:
     # Schema do Flyway quản lý; Hibernate chỉ kiểm tra khớp, không tự sửa (quy tắc dự án)

@@ -1,9 +1,11 @@
 package com.authserver.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.authserver.common.security.SecureTokens;
 import com.authserver.support.IntegrationTest;
+import com.authserver.user.UserService;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -13,14 +15,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 /** US-01 Đăng ký. */
 @ExtendWith(OutputCaptureExtension.class)
 class RegisterTests extends IntegrationTest {
 
   private static final String EMAIL = "an.nguyen@example.com";
+
+  @Autowired private UserService users;
 
   private int userCount() {
     return jdbc.sql("SELECT count(*) FROM users").query(Integer.class).single();
@@ -136,6 +142,16 @@ class RegisterTests extends IntegrationTest {
         .doesNotContain("binh@example.com")
         .doesNotContain("nguoi-nhan-bi-lo")
         .doesNotContain("#token=");
+  }
+
+  @Test // NFR-03: Hibernate tự ghi log lỗi SQL, và thông báo gốc của PostgreSQL có chứa email
+  void duplicateEmailErrorFromDatabaseDoesNotExposeEmail(CapturedOutput output) {
+    users.register(EMAIL, "hash");
+
+    assertThatThrownBy(() -> users.register(EMAIL, "hash"))
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageNotContaining(EMAIL);
+    assertThat(output.getAll()).contains("uq_users_email").doesNotContain(EMAIL);
   }
 
   @Test // NFR-12
