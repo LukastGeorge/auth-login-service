@@ -2,8 +2,6 @@ package com.authserver.auth;
 
 import com.authserver.common.error.ApiException;
 import com.authserver.mail.MailService;
-import com.authserver.token.OneTimeTokenPurpose;
-import com.authserver.token.OneTimeTokenService;
 import com.authserver.user.UserService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,19 +13,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class AuthService {
 
   private final UserService users;
-  private final OneTimeTokenService oneTimeTokens;
+  private final EmailVerificationService emailVerification;
   private final MailService mail;
   private final PasswordEncoder passwordEncoder;
   private final TransactionTemplate transaction;
 
   AuthService(
       UserService users,
-      OneTimeTokenService oneTimeTokens,
+      EmailVerificationService emailVerification,
       MailService mail,
       PasswordEncoder passwordEncoder,
       TransactionTemplate transaction) {
     this.users = users;
-    this.oneTimeTokens = oneTimeTokens;
+    this.emailVerification = emailVerification;
     this.mail = mail;
     this.passwordEncoder = passwordEncoder;
     this.transaction = transaction;
@@ -58,8 +56,6 @@ public class AuthService {
       mail.sendRegisterWarning(email);
       return;
     }
-    var user = users.register(email, passwordHash);
-    var token = oneTimeTokens.issue(user.getId(), OneTimeTokenPurpose.VERIFY_EMAIL);
-    mail.sendEmailVerification(email, token);
+    emailVerification.sendLink(users.register(email, passwordHash));
   }
 }
