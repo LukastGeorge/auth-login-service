@@ -10,11 +10,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Các endpoint làm việc với cookie refresh. */
@@ -48,6 +50,7 @@ class TokenController {
   }
 
   @PostMapping("/logout")
+  @ResponseStatus(HttpStatus.NO_CONTENT) // chỉ để Swagger ghi đúng 204
   @Operation(
       summary = "Đăng xuất phiên hiện tại (US-06)",
       description = "Dựa vào cookie, không cần access token. Luôn trả 204 và xoá cookie.")
@@ -58,6 +61,7 @@ class TokenController {
   }
 
   @PostMapping("/logout-all")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @Operation(summary = "Đăng xuất khỏi mọi thiết bị (US-06)")
   ResponseEntity<Void> logoutAll(JwtAuthenticationToken authentication) {
     sessions.revokeAll(CurrentUser.of(authentication).id(), RevokeReason.LOGOUT_ALL);

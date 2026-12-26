@@ -1,5 +1,6 @@
 package com.authserver.common.error;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.webmvc.error.ErrorController;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Lỗi xảy ra ngoài controller (trong filter, trong Tomcat) được chuyển tới {@code /error}. Thay
  * trang mặc định của Spring Boot để các lỗi đó cũng theo RFC 9457.
  */
+@Hidden // đường dẫn nội bộ, không phải API
 @RestController
 class ProblemErrorController implements ErrorController {
 
