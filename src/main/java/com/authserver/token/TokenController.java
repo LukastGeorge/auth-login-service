@@ -3,9 +3,11 @@ package com.authserver.token;
 import com.authserver.common.error.ApiException;
 import com.authserver.common.error.ErrorCode;
 import com.authserver.common.security.CurrentUser;
+import com.authserver.common.web.ClientInfo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.ResponseEntity;
@@ -34,10 +36,11 @@ class TokenController {
       summary = "Đổi refresh token lấy cặp token mới (US-04, US-05)",
       description = "Đọc refresh token từ cookie. Gửi lại token đã dùng thì cả phiên bị thu hồi.")
   ResponseEntity<TokenResponse> refresh(
-      @Parameter(hidden = true) @CookieValue(TokenResponses.COOKIE) Optional<String> cookie) {
+      @Parameter(hidden = true) @CookieValue(TokenResponses.COOKIE) Optional<String> cookie,
+      HttpServletRequest http) {
     // Mọi lý do đều trả cùng một lỗi; lý do thật chỉ nằm trong log (thiết kế mục 3.4)
     return cookie
-        .flatMap(tokens::refresh)
+        .flatMap(token -> tokens.refresh(token, ClientInfo.of(http)))
         .map(TokenResponses::issued)
         .orElseThrow(() ->
             new ApiException(

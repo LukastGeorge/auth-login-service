@@ -2,10 +2,12 @@ package com.authserver.password;
 
 import com.authserver.common.security.CurrentUser;
 import com.authserver.common.security.SecureTokens;
+import com.authserver.common.web.ClientInfo;
 import com.authserver.ratelimit.RateLimitRule;
 import com.authserver.ratelimit.RateLimitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -45,8 +47,8 @@ class PasswordController {
   @Operation(
       summary = "Đặt mật khẩu mới bằng mã trong link (US-09)",
       description = "Thành công thì mọi phiên bị thu hồi và khoá tạm được gỡ.")
-  void reset(@Valid @RequestBody ResetPasswordRequest request) {
-    passwords.reset(request.token(), request.newPassword());
+  void reset(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
+    passwords.reset(request.token(), request.newPassword(), ClientInfo.of(http));
   }
 
   @PostMapping("/me/change-password")
@@ -56,8 +58,13 @@ class PasswordController {
       summary = "Đổi mật khẩu (US-10)",
       description = "Thu hồi mọi phiên khác, giữ phiên hiện tại.")
   void change(
-      @Valid @RequestBody ChangePasswordRequest request, JwtAuthenticationToken authentication) {
+      @Valid @RequestBody ChangePasswordRequest request,
+      JwtAuthenticationToken authentication,
+      HttpServletRequest http) {
     passwords.change(
-        CurrentUser.of(authentication), request.currentPassword(), request.newPassword());
+        CurrentUser.of(authentication),
+        request.currentPassword(),
+        request.newPassword(),
+        ClientInfo.of(http));
   }
 }

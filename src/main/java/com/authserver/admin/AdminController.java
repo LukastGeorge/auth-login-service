@@ -1,12 +1,14 @@
 package com.authserver.admin;
 
 import com.authserver.common.security.CurrentUser;
+import com.authserver.common.web.ClientInfo;
 import com.authserver.common.web.PageResponse;
 import com.authserver.user.AccountStatus;
 import com.authserver.user.Role;
 import com.authserver.user.UserFilter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -67,8 +69,9 @@ class AdminController {
   @Operation(
       summary = "Khoá tài khoản (US-15)",
       description = "Thu hồi mọi phiên của người bị khoá. Gọi lại vẫn trả 204.")
-  void lock(@PathVariable UUID userId, JwtAuthenticationToken authentication) {
-    admin.lock(CurrentUser.of(authentication).id(), userId);
+  void lock(
+      @PathVariable UUID userId, JwtAuthenticationToken authentication, HttpServletRequest http) {
+    admin.lock(CurrentUser.of(authentication).id(), userId, ClientInfo.of(http));
   }
 
   @PostMapping("/{userId}/unlock")
@@ -76,8 +79,9 @@ class AdminController {
   @Operation(
       summary = "Mở khoá tài khoản (US-15)",
       description = "Gỡ cả khoá của admin lẫn khoá tạm. Gọi lại vẫn trả 204.")
-  void unlock(@PathVariable UUID userId, JwtAuthenticationToken authentication) {
-    admin.unlock(CurrentUser.of(authentication).id(), userId);
+  void unlock(
+      @PathVariable UUID userId, JwtAuthenticationToken authentication, HttpServletRequest http) {
+    admin.unlock(CurrentUser.of(authentication).id(), userId, ClientInfo.of(http));
   }
 
   @PutMapping("/{userId}/role")
@@ -86,7 +90,9 @@ class AdminController {
   void changeRole(
       @PathVariable UUID userId,
       @Valid @RequestBody ChangeRoleRequest request,
-      JwtAuthenticationToken authentication) {
-    admin.changeRole(CurrentUser.of(authentication).id(), userId, request.role());
+      JwtAuthenticationToken authentication,
+      HttpServletRequest http) {
+    admin.changeRole(
+        CurrentUser.of(authentication).id(), userId, request.role(), ClientInfo.of(http));
   }
 }

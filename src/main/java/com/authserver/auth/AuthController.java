@@ -49,15 +49,15 @@ class AuthController {
   @Operation(
       summary = "Đăng ký tài khoản (US-01)",
       description = "Luôn trả 202 nếu dữ liệu hợp lệ, kể cả khi email đã tồn tại.")
-  void register(@Valid @RequestBody RegisterRequest request) {
-    auth.register(request.email(), request.password());
+  void register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+    auth.register(request.email(), request.password(), ClientInfo.of(http));
   }
 
   @PostMapping("/verify-email")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @Operation(summary = "Xác minh email bằng mã trong link (US-02)")
-  void verifyEmail(@Valid @RequestBody TokenRequest request) {
-    emailVerification.verify(request.token());
+  void verifyEmail(@Valid @RequestBody TokenRequest request, HttpServletRequest http) {
+    emailVerification.verify(request.token(), ClientInfo.of(http));
   }
 
   @PostMapping("/resend-verification")

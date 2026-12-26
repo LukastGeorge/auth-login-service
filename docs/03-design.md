@@ -86,6 +86,7 @@ flowchart TB
     authp --> userp & tokenp & mailp & auditp
     pwdp --> userp & tokenp & mailp & auditp
     adminp --> userp & tokenp & auditp
+    tokenp --> userp & auditp
 ```
 
 | Gói | Trách nhiệm | Story |
@@ -223,6 +224,8 @@ erDiagram
 | **`password_hash` NOT NULL ở v0.1** | v0.1 chỉ có đăng nhập bằng mật khẩu. v1.0 (Google) sẽ có migration đổi thành cho phép NULL. |
 | **`audit_logs.id` là số tự tăng** | Bảng chỉ ghi thêm, đọc theo thời gian; không lộ ra API công khai nên không cần UUID. |
 | **`audit_logs.user_id` không có `ON DELETE CASCADE`** | Nhật ký bảo mật phải được giữ lại kể cả khi dữ liệu người dùng thay đổi (v0.1 chưa có xoá tài khoản). |
+| **Ghi nhật ký trong cùng transaction với thay đổi** *(cập nhật 2026-12-26)* | Không có thay đổi nào được lưu mà thiếu nhật ký, và thay đổi bị huỷ thì không để lại dòng nhật ký sai. Đổi lại, nhật ký lỗi thì thao tác cũng lỗi. |
+| **Email không tồn tại chỉ ghi dạng đã che** *(cập nhật 2026-12-26)* | Vẫn thấy được có người đang dò, nhưng nhật ký không giữ email của người chưa đăng ký. |
 
 ### 2.3 Ràng buộc và index
 
