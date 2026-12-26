@@ -125,7 +125,7 @@ Phân tích đầy đủ: [threat model (STRIDE)](docs/threat-model.md) · [đ�
 ./mvnw verify    # cần Docker: test chạy với PostgreSQL và Redis thật (Testcontainers)
 ```
 
-- 132 test; mỗi tiêu chí nghiệm thu có ít nhất một test. Độ phủ dưới 80% ở tầng service thì build đỏ.
+- 134 test; mỗi tiêu chí nghiệm thu của API có ít nhất một test. Độ phủ dưới 80% ở tầng service thì build đỏ.
 - Mỗi pull request được build, test, kiểm định dạng, quét bằng CodeQL, gitleaks và Trivy.
 - `ApiContractTests` so [openapi.yaml](docs/api/openapi.yaml) với API thật, nên tài liệu không lệch khỏi code.
 

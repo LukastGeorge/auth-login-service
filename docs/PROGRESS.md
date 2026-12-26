@@ -20,7 +20,7 @@
 | `feat/14-khoa-tam-gioi-han-tan-suat` | #14 US-11, US-12 | #27 | qua, 103 test |
 | `feat/15-quan-tri` | #15 US-13–US-16 | #28 | qua, 117 test |
 | `feat/16-nhat-ky-bao-mat` | #16 US-17 | #29 | qua, 129 test |
-| `docs/0-tai-lieu-v0.1` | tài liệu, Swagger, test hợp đồng API | xem GitHub | qua, 132 test |
+| `docs/0-tai-lieu-v0.1` | tài liệu, Swagger, test hợp đồng API | xem GitHub | qua, 134 test |
 
 - Chạy thật bằng `docker compose` (project riêng, đã xoá sau khi thử): healthy sau 30 giây; mọi luồng chính đạt; tắt Redis vẫn
   đăng nhập được và health vẫn `UP`; log không có email, mật khẩu hay JWT; diễn tập thay khoá JWT theo runbook đạt.
