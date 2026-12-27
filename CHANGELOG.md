@@ -2,9 +2,9 @@
 
 Theo [Keep a Changelog](https://keepachangelog.com/) và [Semantic Versioning](https://semver.org/).
 
-## [Chưa phát hành]
+## [0.1.0] - 2026-12-27
 
-Mốc v0.1.0.
+Bản đầu tiên.
 
 ### Thêm
 - Đăng ký, xác minh email, gửi lại link xác minh (US-01, US-02).
@@ -16,3 +16,9 @@ Mốc v0.1.0.
 - Admin đầu tiên, danh sách, khoá/mở khoá, đổi vai trò (US-13 → US-16).
 - Nhật ký bảo mật có lọc và phân trang (US-17).
 - Chạy bằng Docker Compose, Swagger (US-19); CI có CodeQL, gitleaks, Trivy (US-20).
+
+### Bảo mật
+- Spring Boot 4.2.1, có bản Tomcat đã vá CVE-2026-118028.
+
+### Giới hạn đã biết
+- Xem [README](README.md#giới-hạn-đã-biết).

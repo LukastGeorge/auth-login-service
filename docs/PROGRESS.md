@@ -1,10 +1,12 @@
 # Tiến độ
 
-## Đang ở bước: 5 — Phát triển (v0.1 đã code xong, chờ Trường review và merge)
+## Đang ở bước: 6 — Release v0.1.0 (chờ Trường duyệt)
 
 ## Phiên gần nhất (2026-12-25 → 2026-12-27)
 - Trường chốt: làm hết 10 issue v0.1, **mỗi issue một nhánh xếp chồng** (nhánh sau tách từ nhánh trước); được push và mở PR,
   **không merge** các PR đó (Trường review và merge).
+- 2026-12-27: theo yêu cầu của Trường, đã merge #20 → #30 vào `main` (`cda7850`, CI xanh), bật "Private vulnerability reporting",
+  xoá các nhánh đã merge ở máy và trên GitHub.
 - Đã làm trên GitHub: merge PR #3; Dependabot tự đóng PR #1, #4; tạo issue #7–#18 (#17, #18 thuộc Sprint 0, đã đóng).
   Số issue trong `02-requirements.md` mục 6 cộng 6 ra số trên GitHub (#1 → #7 … #10 → #16).
 
@@ -34,12 +36,12 @@
 - Lưu ý khi review: CSRF được bỏ qua cho riêng `/api/**` (lý do ghi trong `SecurityConfig`), không tắt toàn bộ.
 - Tồn đọng, cần Trường quyết định:
   - ASVS 6.2.4 (chặn mật khẩu phổ biến) chưa đạt; nhật ký bảo mật chưa có thời hạn lưu.
-  - `SECURITY.md` hướng dẫn báo lỗ hổng riêng tư, nhưng tính năng "Private vulnerability reporting" của repo đang tắt.
   - PR Dependabot #5 (GitHub Actions) chưa review. `.env` ở máy chưa có `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 
 ## Việc tiếp theo
-1. Trường review và merge lần lượt #20 → #29, rồi #30. Dùng "Create a merge commit", không squash.
-2. Bước 6 (Release v0.1.0): chờ Trường duyệt. v1.0 (2FA, Google) đi lại bước 1–3.
+1. Trường duyệt PR chuẩn bị release, rồi gắn tag `v0.1.0` trên `main` và tạo GitHub Release.
+2. Sau release: đổi phiên bản trong `pom.xml` thành `0.2.0-SNAPSHOT`.
+3. v1.0 (2FA, Google) đi lại bước 1–3.
 
 ## Phiên trước (2026-12-13)
 - Đã làm:
