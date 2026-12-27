@@ -6,10 +6,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskDecorator;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /** Bean dùng chung không thuộc riêng tính năng nào. */
 @Configuration
 @EnableAsync
+@EnableScheduling
 public class ApplicationConfig {
 
   /**

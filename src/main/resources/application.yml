@@ -98,6 +98,10 @@ app:
     # BR-03 và BR-09
     refresh-token-ttl: 7d
     absolute-ttl: 30d
+  cleanup:
+    # NFR-18: mỗi ngày 03:30 UTC, xoá phiên/token/link đã hết hạn quá 30 ngày
+    cron: "0 30 3 * * *"
+    retention: 30d
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:${FRONTEND_URL:http://localhost:3000}}
   mail:

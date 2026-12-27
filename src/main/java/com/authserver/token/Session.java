@@ -90,4 +90,20 @@ class Session {
     this.revokedAt = now;
     this.revokeReason = reason;
   }
+
+  String getUserAgent() {
+    return userAgent;
+  }
+
+  InetAddress getIp() {
+    return ip;
+  }
+
+  Instant getCreatedAt() {
+    return createdAt;
+  }
+
+  Instant getLastUsedAt() {
+    return lastUsedAt;
+  }
 }
