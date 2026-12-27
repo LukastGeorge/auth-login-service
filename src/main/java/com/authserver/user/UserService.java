@@ -48,4 +48,9 @@ public class UserService {
   public User getForUpdate(UUID userId) {
     return users.findForUpdate(userId).orElseThrow();
   }
+
+  @Transactional(readOnly = true)
+  public User get(UUID userId) {
+    return users.findById(userId).orElseThrow();
+  }
 }

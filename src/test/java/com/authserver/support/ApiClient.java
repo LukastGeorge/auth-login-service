@@ -109,4 +109,8 @@ public class ApiClient {
   public Response login(String email, String password) {
     return post("/api/v1/auth/login", Map.of("email", email, "password", password));
   }
+
+  public Response refresh(Tokens tokens) {
+    return post("/api/v1/auth/refresh", null, tokens.cookie());
+  }
 }

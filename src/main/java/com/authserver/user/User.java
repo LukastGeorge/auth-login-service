@@ -73,6 +73,12 @@ public class User {
     return emailVerified ? AccountStatus.ACTIVE : AccountStatus.UNVERIFIED;
   }
 
+  /** Đang bị khoá, dù là khoá tạm hay do admin. */
+  public boolean isLocked(Instant now) {
+    var status = status(now);
+    return status == AccountStatus.TEMP_LOCKED || status == AccountStatus.ADMIN_LOCKED;
+  }
+
   void markEmailVerified(Instant now) {
     this.emailVerified = true;
     this.updatedAt = now;

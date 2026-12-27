@@ -21,6 +21,13 @@ public final class TokenResponses {
         .body(new TokenResponse(tokens.accessToken(), "Bearer", tokens.accessTtl().toSeconds()));
   }
 
+  /** Bảo trình duyệt xoá cookie refresh. */
+  static HttpHeaders clearCookie() {
+    var headers = new HttpHeaders();
+    headers.set(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString());
+    return headers;
+  }
+
   /**
    * HttpOnly: JavaScript không đọc được nên XSS không lấy cắp được. SameSite=Strict: trang khác
    * không gửi kèm được (chống CSRF). Path: chỉ gửi tới các endpoint auth.

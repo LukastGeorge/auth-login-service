@@ -69,4 +69,25 @@ class Session {
   Instant getExpiresAt() {
     return expiresAt;
   }
+
+  UUID getUserId() {
+    return userId;
+  }
+
+  boolean isRevoked() {
+    return revokedAt != null;
+  }
+
+  boolean isExpired(Instant now) {
+    return !now.isBefore(expiresAt);
+  }
+
+  void markUsed(Instant now) {
+    this.lastUsedAt = now;
+  }
+
+  void revoke(Instant now, RevokeReason reason) {
+    this.revokedAt = now;
+    this.revokeReason = reason;
+  }
 }

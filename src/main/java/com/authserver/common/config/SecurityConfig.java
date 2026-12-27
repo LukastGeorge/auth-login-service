@@ -41,7 +41,8 @@ public class SecurityConfig {
           post("/api/v1/auth/register"),
           post("/api/v1/auth/verify-email"),
           post("/api/v1/auth/resend-verification"),
-          post("/api/v1/auth/login"));
+          post("/api/v1/auth/login"),
+          post("/api/v1/auth/refresh"));
 
   private static RequestMatcher post(String path) {
     return PathPatternRequestMatcher.pathPattern(HttpMethod.POST, path);
