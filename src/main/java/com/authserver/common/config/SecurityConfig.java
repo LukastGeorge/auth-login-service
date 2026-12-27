@@ -42,7 +42,8 @@ public class SecurityConfig {
           post("/api/v1/auth/verify-email"),
           post("/api/v1/auth/resend-verification"),
           post("/api/v1/auth/login"),
-          post("/api/v1/auth/refresh"));
+          post("/api/v1/auth/refresh"),
+          post("/api/v1/auth/logout"));
 
   private static RequestMatcher post(String path) {
     return PathPatternRequestMatcher.pathPattern(HttpMethod.POST, path);
@@ -88,6 +89,9 @@ public class SecurityConfig {
                 // Khoá công khai cho dịch vụ khác (US-18)
                 .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json")
                 .permitAll()
+                // Cần access token hợp lệ, vai trò nào cũng được
+                .requestMatchers("/api/v1/me", "/api/v1/me/**", "/api/v1/auth/logout-all")
+                .authenticated()
                 .anyRequest()
                 .denyAll());
     return http.build();
