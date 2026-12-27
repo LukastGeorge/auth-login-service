@@ -79,6 +79,25 @@ public class User {
     return status == AccountStatus.TEMP_LOCKED || status == AccountStatus.ADMIN_LOCKED;
   }
 
+  void lockByAdmin(Instant now) {
+    if (adminLockedAt == null) {
+      this.adminLockedAt = now;
+      this.updatedAt = now;
+    }
+  }
+
+  void unlockByAdmin(Instant now) {
+    if (adminLockedAt != null) {
+      this.adminLockedAt = null;
+      this.updatedAt = now;
+    }
+  }
+
+  void changeRole(Role role, Instant now) {
+    this.role = role;
+    this.updatedAt = now;
+  }
+
   void markEmailVerified(Instant now) {
     this.emailVerified = true;
     this.updatedAt = now;

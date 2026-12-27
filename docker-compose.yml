@@ -23,6 +23,9 @@ services:
       # Gốc của link trong email (NFR-19). v0.1 chưa có frontend: lấy mã sau #token= trong Mailpit rồi thử bằng Swagger
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       MAIL_FROM: ${MAIL_FROM:-no-reply@auth.localhost}
+      # Quản trị viên đầu tiên (US-13); để trống thì không tạo
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Chạy thử thì tự sinh khoá ký JWT; đặt JWT_PRIVATE_KEY để dùng khoá cố định
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       JWT_ALLOW_GENERATED_KEY: ${JWT_ALLOW_GENERATED_KEY:-true}

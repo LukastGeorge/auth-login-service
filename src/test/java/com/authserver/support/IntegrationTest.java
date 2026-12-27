@@ -56,4 +56,18 @@ public abstract class IntegrationTest {
   protected ApiClient.Tokens signIn(String email) {
     return ApiClient.tokens(api.login(email, PASSWORD));
   }
+
+  /** Đăng ký một người dùng, nâng lên ADMIN rồi đăng nhập. */
+  protected ApiClient.Tokens signUpAdmin(String email) {
+    api.register(email, PASSWORD);
+    jdbc.sql("UPDATE users SET role = 'ADMIN' WHERE email = ?").param(email).update();
+    return signIn(email);
+  }
+
+  protected String userId(String email) {
+    return jdbc.sql("SELECT id FROM users WHERE email = ?")
+        .param(email)
+        .query(String.class)
+        .single();
+  }
 }
