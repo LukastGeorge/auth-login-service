@@ -1,6 +1,9 @@
 package com.authserver.password;
 
 import com.authserver.common.security.CurrentUser;
+import com.authserver.common.security.SecureTokens;
+import com.authserver.ratelimit.RateLimitRule;
+import com.authserver.ratelimit.RateLimitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -18,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 class PasswordController {
 
   private final PasswordService passwords;
+  private final RateLimitService rateLimits;
 
-  PasswordController(PasswordService passwords) {
+  PasswordController(PasswordService passwords, RateLimitService rateLimits) {
     this.passwords = passwords;
+    this.rateLimits = rateLimits;
   }
 
   @PostMapping("/auth/forgot-password")
@@ -30,6 +35,7 @@ class PasswordController {
       summary = "Yêu cầu link đặt lại mật khẩu (US-09)",
       description = "Luôn trả 202, dù email có tồn tại hay không.")
   void forgot(@Valid @RequestBody ForgotPasswordRequest request) {
+    rateLimits.check(RateLimitRule.FORGOT_PASSWORD_EMAIL, SecureTokens.sha256(request.email()));
     passwords.requestReset(request.email());
   }
 

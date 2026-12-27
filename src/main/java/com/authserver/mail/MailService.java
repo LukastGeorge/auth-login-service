@@ -1,5 +1,8 @@
 package com.authserver.mail;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -9,6 +12,9 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class MailService {
+
+  private static final DateTimeFormatter TIME =
+      DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy 'UTC'").withZone(ZoneOffset.UTC);
 
   private final ApplicationEventPublisher events;
   private final MailProperties properties;
@@ -69,6 +75,23 @@ public class MailService {
 
             Nếu không phải bạn làm, hãy dùng chức năng quên mật khẩu để lấy lại tài khoản ngay.
             """));
+  }
+
+  /** Báo tài khoản vừa bị khoá tạm vì sai mật khẩu nhiều lần (AC-11.1). */
+  public void sendAccountLocked(String to, Instant until) {
+    events.publishEvent(
+        new MailRequest.Message(
+            to,
+            "Tài khoản của bạn tạm thời bị khoá",
+            """
+            Chào bạn,
+
+            Có người nhập sai mật khẩu của bạn nhiều lần liên tiếp nên tài khoản tạm khoá tới %s.
+
+            Nếu là bạn: chờ hết giờ khoá, hoặc dùng chức năng quên mật khẩu để mở ngay.
+            Nếu không phải bạn: hãy đổi sang một mật khẩu mạnh chưa dùng ở nơi khác.
+            """
+                .formatted(TIME.format(until))));
   }
 
   /** Báo cho chủ email biết có người đăng ký lại bằng email của họ (AC-01.3). */

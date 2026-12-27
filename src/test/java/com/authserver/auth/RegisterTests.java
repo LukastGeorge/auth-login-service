@@ -117,9 +117,9 @@ class RegisterTests extends IntegrationTest {
 
   @Test
   void concurrentRegistrationsOfSameEmailCreateOneUser() throws Exception {
-    try (var pool = Executors.newFixedThreadPool(8)) {
+    try (var pool = Executors.newFixedThreadPool(5)) {
       Callable<Integer> call = () -> api.register(EMAIL, PASSWORD).status();
-      var statuses = pool.invokeAll(IntStream.range(0, 8).mapToObj(i -> call).toList());
+      var statuses = pool.invokeAll(IntStream.range(0, 5).mapToObj(i -> call).toList());
       for (var status : statuses) {
         assertThat(status.get()).isEqualTo(202);
       }

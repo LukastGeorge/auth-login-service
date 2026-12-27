@@ -28,6 +28,9 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      # Redis treo thì bỏ qua sau nửa giây, không bắt người dùng chờ (Q3)
+      connect-timeout: 500ms
+      timeout: 500ms
 
   jackson:
     deserialization:
@@ -76,6 +79,9 @@ management:
     # Email lỗi không làm hỏng request chính (NFR-12), nên cũng không làm health chuyển DOWN
     mail:
       enabled: false
+    # Redis hỏng thì ứng dụng vẫn phục vụ được (Q3); báo DOWN sẽ khiến nó bị khởi động lại vô ích
+    redis:
+      enabled: false
 
 logging:
   pattern:
@@ -98,6 +104,19 @@ app:
     # BR-03 và BR-09
     refresh-token-ttl: 7d
     absolute-ttl: 30d
+  lockout:
+    # BR-05
+    max-failures: 5
+    duration: 15m
+  rate-limit:
+    # BR-06. "-ip": đếm theo địa chỉ IP; "-email": đếm theo email trong request
+    rules:
+      login-ip: { max: 20, window: 1m }
+      register-ip: { max: 5, window: 1h }
+      forgot-password-ip: { max: 10, window: 1h }
+      forgot-password-email: { max: 3, window: 1h }
+      resend-verification-ip: { max: 10, window: 1h }
+      resend-verification-email: { max: 3, window: 1h }
   cleanup:
     # NFR-18: mỗi ngày 03:30 UTC, xoá phiên/token/link đã hết hạn quá 30 ngày
     cron: "0 30 3 * * *"
