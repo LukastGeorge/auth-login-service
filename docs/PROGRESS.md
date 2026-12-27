@@ -2,7 +2,7 @@
 
 ## Đang ở bước: 5 — Phát triển (v0.1 đã code xong, chờ Trường review và merge)
 
-## Phiên gần nhất (2026-12-25 → 2026-12-26)
+## Phiên gần nhất (2026-12-25 → 2026-12-27)
 - Trường chốt: làm hết 10 issue v0.1, **mỗi issue một nhánh xếp chồng** (nhánh sau tách từ nhánh trước); được push và mở PR,
   **không merge** các PR đó (Trường review và merge).
 - Đã làm trên GitHub: merge PR #3; Dependabot tự đóng PR #1, #4; tạo issue #7–#18 (#17, #18 thuộc Sprint 0, đã đóng).
@@ -20,13 +20,15 @@
 | `feat/14-khoa-tam-gioi-han-tan-suat` | #14 US-11, US-12 | #27 | qua, 103 test |
 | `feat/15-quan-tri` | #15 US-13–US-16 | #28 | qua, 117 test |
 | `feat/16-nhat-ky-bao-mat` | #16 US-17 | #29 | qua, 129 test |
-| `docs/0-tai-lieu-v0.1` | tài liệu, Swagger, test hợp đồng API | xem GitHub | qua, 134 test |
+| `docs/0-tai-lieu-v0.1` | tài liệu, Swagger, test hợp đồng API | #30 | qua, 134 test |
 
 - Chạy thật bằng `docker compose` (project riêng, đã xoá sau khi thử): healthy sau 30 giây; mọi luồng chính đạt; tắt Redis vẫn
   đăng nhập được và health vẫn `UP`; log không có email, mật khẩu hay JWT; diễn tập thay khoá JWT theo runbook đạt.
 - NFR-08/09 đạt: số đo trong README. Chưa đo riêng đăng ký và đổi mật khẩu.
-- CI: **Trivy đỏ ở các PR** vì CVE-2026-118028 (CRITICAL, tomcat-embed-core 11.0.27, bản vá 11.0.29), không do code của các nhánh.
-  PR Dependabot **#19** (Spring Boot 4.2.1) xử lý được; đã trộn thử với `feat/16` ở máy: 129 test qua. **Chờ Trường quyết định merge #19.**
+- CVE-2026-118028 (CRITICAL, tomcat-embed-core 11.0.27) từng làm Trivy đỏ ở mọi PR. Ngày 2026-12-27 Trường duyệt, đã merge
+  PR Dependabot **#19** (Spring Boot 4.2.1, Maven 3.10.3) vào `main` và trộn `main` vào 11 nhánh; CI xanh ở cả 11 PR.
+- Dependabot commit `mvnw.cmd` với CRLF, trái `.gitattributes`, nên Git báo file này "modified" và không cho chuyển nhánh.
+  Đã chuẩn hoá ở `feat/7-dang-ky` (commit `8749267`); trên `main` vẫn còn cho tới khi merge PR #20.
 - Lệch thiết kế, đã sửa `03-design.md`: `one_time_tokens` thành V2, `sessions` thành V3 (mục 2.6); đếm lần sai mật khẩu
   dưới khoá dòng (mục 2.2, 4.2); cách ghi nhật ký bảo mật (mục 2.2). `openapi.yaml`: `page` tối đa 1.000.000.
 - Lưu ý khi review: CSRF được bỏ qua cho riêng `/api/**` (lý do ghi trong `SecurityConfig`), không tắt toàn bộ.
@@ -36,9 +38,8 @@
   - PR Dependabot #5 (GitHub Actions) chưa review. `.env` ở máy chưa có `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 
 ## Việc tiếp theo
-1. Trường quyết định PR #19; merge xong thì cập nhật `main` vào các nhánh để Trivy xanh.
-2. Trường review và merge lần lượt #20 → #29, rồi PR tài liệu.
-3. Bước 6 (Release v0.1.0): chờ Trường duyệt. v1.0 (2FA, Google) đi lại bước 1–3.
+1. Trường review và merge lần lượt #20 → #29, rồi #30. Dùng "Create a merge commit", không squash.
+2. Bước 6 (Release v0.1.0): chờ Trường duyệt. v1.0 (2FA, Google) đi lại bước 1–3.
 
 ## Phiên trước (2026-12-13)
 - Đã làm:
