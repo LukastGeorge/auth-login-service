@@ -1,7 +1,10 @@
 package com.authserver.admin;
 
+import com.authserver.audit.AuditEventType;
+import com.authserver.audit.AuditService;
 import com.authserver.common.error.ApiException;
 import com.authserver.common.error.ErrorCode;
+import com.authserver.common.web.ClientInfo;
 import com.authserver.common.web.PageResponse;
 import com.authserver.token.RevokeReason;
 import com.authserver.token.SessionService;
@@ -11,6 +14,7 @@ import com.authserver.user.User;
 import com.authserver.user.UserFilter;
 import com.authserver.user.UserService;
 import java.time.Clock;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -22,11 +26,13 @@ public class AdminService {
 
   private final UserService users;
   private final SessionService sessions;
+  private final AuditService audit;
   private final Clock clock;
 
-  AdminService(UserService users, SessionService sessions, Clock clock) {
+  AdminService(UserService users, SessionService sessions, AuditService audit, Clock clock) {
     this.users = users;
     this.sessions = sessions;
+    this.audit = audit;
     this.clock = clock;
   }
 
@@ -38,29 +44,51 @@ public class AdminService {
 
   /** Khoá tài khoản và đẩy người đó ra khỏi mọi thiết bị (US-15). */
   @Transactional
-  public void lock(UUID adminId, UUID userId) {
+  public void lock(UUID adminId, UUID userId, ClientInfo client) {
     if (adminId.equals(userId)) {
       throw new ApiException(ErrorCode.SELF_MODIFICATION);
     }
-    users.lockByAdmin(loadTarget(adminId, userId));
+    var user = loadTarget(adminId, userId);
+    if (user.status(clock.instant()) == AccountStatus.ADMIN_LOCKED) {
+      return; // đã khoá từ trước: giữ thời điểm khoá cũ, không ghi nhật ký lần nữa
+    }
+    users.lockByAdmin(user);
     sessions.revokeAll(userId, RevokeReason.ADMIN_LOCKED);
+    audit.record(AuditEventType.ACCOUNT_ADMIN_LOCKED, userId, client, by(adminId));
   }
 
   /** Gỡ cả khoá của admin lẫn khoá tạm (US-15). */
   @Transactional
-  public void unlock(UUID adminId, UUID userId) {
-    users.unlock(loadTarget(adminId, userId));
+  public void unlock(UUID adminId, UUID userId, ClientInfo client) {
+    var user = loadTarget(adminId, userId);
+    var wasLocked = user.isLocked(clock.instant());
+    users.unlock(user);
+    if (wasLocked) {
+      audit.record(AuditEventType.ACCOUNT_UNLOCKED, userId, client, by(adminId));
+    }
   }
 
   /** Đổi vai trò; phiên cũ bị thu hồi để token mới mang vai trò mới (US-16). */
   @Transactional
-  public void changeRole(UUID adminId, UUID userId, Role role) {
+  public void changeRole(UUID adminId, UUID userId, Role role, ClientInfo client) {
     if (adminId.equals(userId) && role != Role.ADMIN) {
       throw new ApiException(ErrorCode.SELF_MODIFICATION);
     }
-    if (users.changeRole(loadTarget(adminId, userId), role)) {
+    var user = loadTarget(adminId, userId);
+    var oldRole = user.getRole();
+    if (users.changeRole(user, role)) {
       sessions.revokeAll(userId, RevokeReason.ROLE_CHANGED);
+      audit.record(
+          AuditEventType.ROLE_CHANGED,
+          userId,
+          client,
+          Map.of("adminId", adminId.toString(), "from", oldRole.name(), "to", role.name()));
     }
+  }
+
+  /** Ghi rõ ai thao tác, để admin không chối được (threat model 3.5). */
+  private static Map<String, String> by(UUID adminId) {
+    return Map.of("adminId", adminId.toString());
   }
 
   /**

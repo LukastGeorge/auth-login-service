@@ -1,5 +1,7 @@
 package com.authserver.token;
 
+import com.authserver.audit.AuditEventType;
+import com.authserver.audit.AuditService;
 import com.authserver.common.config.JwtProperties;
 import com.authserver.common.security.SecureTokens;
 import com.authserver.common.web.ClientInfo;
@@ -8,6 +10,7 @@ import com.authserver.user.UserService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -28,6 +31,7 @@ public class TokenService {
   private final UserService users;
   private final JwtProperties jwtProperties;
   private final SessionProperties properties;
+  private final AuditService audit;
   private final Clock clock;
 
   TokenService(
@@ -37,6 +41,7 @@ public class TokenService {
       UserService users,
       JwtProperties jwtProperties,
       SessionProperties properties,
+      AuditService audit,
       Clock clock) {
     this.sessions = sessions;
     this.refreshTokens = refreshTokens;
@@ -44,6 +49,7 @@ public class TokenService {
     this.users = users;
     this.jwtProperties = jwtProperties;
     this.properties = properties;
+    this.audit = audit;
     this.clock = clock;
   }
 
@@ -63,7 +69,7 @@ public class TokenService {
    * (cùng lý do với đăng nhập sai, thiết kế mục 4.2).
    */
   @Transactional
-  public Optional<IssuedTokens> refresh(String rawToken) {
+  public Optional<IssuedTokens> refresh(String rawToken, ClientInfo client) {
     var now = clock.instant();
     var found = refreshTokens.findForUpdate(SecureTokens.sha256(rawToken));
     if (found.isEmpty() || found.get().isExpired(now)) {
@@ -79,6 +85,11 @@ public class TokenService {
       // Không
       // biết ai thật nên thu hồi cả phiên; chủ thật chỉ phải đăng nhập lại (US-05).
       session.revoke(now, RevokeReason.REUSE_DETECTED);
+      audit.record(
+          AuditEventType.REFRESH_TOKEN_REUSE,
+          session.getUserId(),
+          client,
+          Map.of("sessionId", session.getId().toString()));
       log.warn("Refresh token bị dùng lại, đã thu hồi phiên {}", session.getId());
       return Optional.empty();
     }

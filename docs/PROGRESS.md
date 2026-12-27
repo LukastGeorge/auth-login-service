@@ -1,31 +1,47 @@
 # Tiến độ
 
-## Đang ở bước: 5 — Phát triển (đang làm v0.1, tạm dừng giữa issue #8)
+## Đang ở bước: 5 — Phát triển (v0.1: 9/10 issue đã có code, còn #16)
 
-## Phiên gần nhất (2026-12-25) — TẠM DỪNG theo Trường, để dọn ổ đĩa
+## Phiên gần nhất (2026-12-25) — TẠM DỪNG theo Trường, mai làm tiếp
 - Trường chốt cho lượt này: làm hết 10 issue v0.1, **mỗi issue một nhánh xếp chồng** (nhánh sau tách từ nhánh trước);
   được push nhánh và mở PR, **không merge** các PR đó (Trường review và merge).
 - Đã làm trên GitHub: merge PR #3; Dependabot tự đóng PR #1, #4; tạo issue #7–#18 (#17, #18 thuộc Sprint 0, đã đóng).
   Số issue trong `02-requirements.md` mục 6 cộng 6 ra số trên GitHub (#1 → #7 … #10 → #16).
-- Nhánh `feat/7-dang-ky` (US-01), 6 commit, **chỉ có ở máy, chưa push**: mô hình lỗi RFC 9457, requestId, bảng `users` và
-  `one_time_tokens`, gửi email sau commit ở luồng nền, `POST /auth/register`, khung test tích hợp dùng chung.
-  `RegisterTests` 16/16 qua. **Chưa có lần `./mvnw verify` nào chạy trọn** (bị dừng giữa chừng): các lớp test khác, Spotless
-  check và JaCoCo chưa được xác nhận.
-- Nhánh `feat/8-xac-minh-email` (US-02), chỉ có ở máy, 1 commit `wip`: code và 8 test đã viết xong, **compile được, chưa chạy test**.
-- Lệch thiết kế: `one_time_tokens` thành V2 (đăng ký cần ngay), `sessions` thành V3; đã sửa `03-design.md` mục 2.6.
+
+| Nhánh | Issue | PR | `./mvnw verify` ở máy |
+|---|---|---|---|
+| `feat/7-dang-ky` | #7 US-01 | #20 | qua, 27 test |
+| `feat/8-xac-minh-email` | #8 US-02 | #21 | qua, 35 test |
+| `feat/9-dang-nhap-jwt` | #9 US-03, US-18 | #22 | qua, 59 test |
+| `feat/10-refresh-xoay-vong` | #10 US-04, US-05 | #23 | qua, 67 test |
+| `feat/11-dang-xuat-thong-tin` | #11 US-06, US-08 | #24 | qua, 73 test |
+| `feat/12-quan-ly-phien` | #12 US-07, NFR-18 | #25 | qua, 79 test |
+| `feat/13-mat-khau` | #13 US-09, US-10 | #26 | qua, 89 test |
+| `feat/14-khoa-tam-gioi-han-tan-suat` | #14 US-11, US-12 | chưa push | **chưa xong** (dừng giữa chừng) |
+| `feat/15-quan-tri` | #15 US-13–US-16 | chưa push | **chưa chạy**, mới compile được |
+| `feat/16-nhat-ky-bao-mat` | #16 US-17 | chưa push | chưa có code, chỉ có ghi chú này |
+
+- CI trên GitHub (lúc dừng):
+  - **Trivy đỏ ở các PR** vì CVE-2026-118028 (CRITICAL, tomcat-embed-core 11.0.27, bản vá 11.0.29), không do code của các nhánh.
+    PR Dependabot **#19** (Spring Boot 4.2.1) xanh toàn bộ. **Chờ Trường quyết định merge #19.**
+  - PR #24: job build đỏ vì Maven không tải được `surefire-junit-platform` trên runner, test chưa chạy → chạy lại job.
+  - PR #25, #26: CodeQL và Trivy image chưa có kết quả.
+- Lệch thiết kế, đã sửa `03-design.md`: `one_time_tokens` thành V2, `sessions` thành V3 (mục 2.6); đếm lần sai mật khẩu
+  dưới khoá dòng (mục 2.2, 4.2). `openapi.yaml`: `page` tối đa 1.000.000.
 - Lưu ý khi review: CSRF được bỏ qua cho riêng `/api/**` (lý do ghi trong `SecurityConfig`), không tắt toàn bộ.
-- Tồn đọng của phiên này:
-  - **Lỗi đã xác nhận (vi phạm NFR-03):** khi hai request đăng ký trùng email chạy đồng thời, logger `org.hibernate.orm.jdbc.error`
-    ghi `Detail: Key (email)=(<email đầy đủ>)` vào log. Phải chặn dòng này và thêm test, sửa ở nhánh #7 trước khi push.
-  - `AuthServerApplicationTests` dùng cấu hình khác `IntegrationTest` nên khởi động thêm một ứng dụng và một cặp container;
-    cho nó kế thừa `IntegrationTest` để test nhanh hơn.
-  - PR Dependabot đang mở: #5 (GitHub Actions), #19 (Maven, thay #6) — chưa review.
-  - Máy ít RAM trống (khoảng 1,5 GB), ổ C còn 8,5 GB: test tích hợp chạy chậm.
+- Tồn đọng: PR Dependabot #5 (GitHub Actions) chưa review. `.env` ở máy chưa có `ADMIN_EMAIL`, `ADMIN_PASSWORD` (xem `.env.example`).
 
 ## Việc tiếp theo
-1. Bật Docker Desktop, ở `feat/7-dang-ky` xử lý hai mục tồn đọng đầu, chạy trọn `./mvnw verify`, push, mở PR (Closes #7).
-2. Rebase `feat/8-xac-minh-email` lên #7, chạy test, đổi tên commit `wip`, push, mở PR (Closes #8).
-3. Làm tiếp #9 (đăng nhập, JWT, JWKS) → #16, rồi README, SECURITY.md, CHANGELOG, checklist ASVS, runbook, đo NFR-08/09.
+1. Bật Docker Desktop, chạy trọn `./mvnw verify` cho #14 rồi #15; sửa nếu lỗi (rebase các nhánh phía trên); push, mở PR
+   (base là nhánh ngay trước).
+2. Viết #16 (US-17), theo `03-design.md`:
+   - `V4__create_audit_logs.sql` (id identity, `user_id` có thể NULL, `event_type`, `ip`, `user_agent`, `details` JSONB, `created_at`).
+   - Package `audit`; `AuditService` ghi trong cùng transaction với thay đổi; `GET /api/v1/admin/audit-logs` có lọc và phân trang.
+   - Chỗ gọi: `AuthService.register`, `EmailVerificationService.verify`, `LoginService.login`, `TokenService.refresh` (token bị dùng lại),
+     `PasswordService.reset/change`, `AdminService.lock/unlock/changeRole`. Phần lớn chưa nhận `ClientInfo`, phải truyền xuống.
+   - Không ghi mật khẩu hay token vào `details`; email không tồn tại thì chỉ ghi dạng đã che.
+3. Nhánh tài liệu: README, SECURITY.md, CHANGELOG, checklist ASVS, runbook (đổi khoá JWT), test so `openapi.yaml` với `/v3/api-docs`.
+4. Chạy thật bằng `docker compose up --build` (cả khi tắt Redis), đo NFR-08/09; merge thử #19 ở máy rồi chạy `verify`.
 
 ## Phiên trước (2026-12-13)
 - Đã làm:
