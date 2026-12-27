@@ -258,8 +258,8 @@ Email được băm trong khoá Redis để không lưu email dạng rõ ngoài 
 | Tệp | Nội dung | Issue |
 |---|---|---|
 | `V1__create_users.sql` | bảng `users` | #1 |
-| `V2__create_sessions_and_refresh_tokens.sql` | `sessions`, `refresh_tokens` | #3 |
-| `V3__create_one_time_tokens.sql` | `one_time_tokens` | #2 |
+| `V2__create_one_time_tokens.sql` | `one_time_tokens` | #1 *(cập nhật 2026-12-25: đăng ký phải gửi link xác minh nên bảng này cần có ngay từ #1)* |
+| `V3__create_sessions_and_refresh_tokens.sql` | `sessions`, `refresh_tokens` | #3 |
 | `V4__create_audit_logs.sql` | `audit_logs` | #10 |
 
 Quy tắc: migration đã chạy thì **không bao giờ sửa**; muốn đổi thì thêm tệp mới. Mỗi migration đi cùng PR của issue cần nó.
