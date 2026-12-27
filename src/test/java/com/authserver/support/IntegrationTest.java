@@ -16,7 +16,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * <p>Mọi test dùng chung một ứng dụng (Spring giữ lại giữa các lớp) nên chỉ khởi động một lần; đổi
  * lại dữ liệu phải được dọn trước mỗi test.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "app.jwt.allow-generated-key=true")
 @Import({TestcontainersConfiguration.class, TestBeans.class})
 public abstract class IntegrationTest {
 
@@ -43,5 +45,15 @@ public abstract class IntegrationTest {
         },
         true);
     api = new ApiClient(port);
+  }
+
+  /** Đăng ký và đăng nhập một người dùng mới. */
+  protected ApiClient.Tokens signUp(String email) {
+    api.register(email, PASSWORD);
+    return signIn(email);
+  }
+
+  protected ApiClient.Tokens signIn(String email) {
+    return ApiClient.tokens(api.login(email, PASSWORD));
   }
 }

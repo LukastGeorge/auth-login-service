@@ -23,6 +23,9 @@ services:
       # Gốc của link trong email (NFR-19). v0.1 chưa có frontend: lấy mã sau #token= trong Mailpit rồi thử bằng Swagger
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       MAIL_FROM: ${MAIL_FROM:-no-reply@auth.localhost}
+      # Chạy thử thì tự sinh khoá ký JWT; đặt JWT_PRIVATE_KEY để dùng khoá cố định
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_ALLOW_GENERATED_KEY: ${JWT_ALLOW_GENERATED_KEY:-true}
       # Log JSON có cấu trúc khi chạy trong container (NFR-16)
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     depends_on:

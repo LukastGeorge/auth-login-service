@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Cửa vào duy nhất của gói user cho các gói khác. Email truyền vào phải đã chuẩn hoá (BR-01). */
@@ -38,5 +39,13 @@ public class UserService {
   @Transactional
   public void markEmailVerified(UUID userId) {
     users.getReferenceById(userId).markEmailVerified(clock.instant());
+  }
+
+  /**
+   * Đọc và khoá dòng tới hết transaction, để các thay đổi trên cùng một người xếp hàng chờ nhau.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public User getForUpdate(UUID userId) {
+    return users.findForUpdate(userId).orElseThrow();
   }
 }

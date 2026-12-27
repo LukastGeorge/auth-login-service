@@ -44,6 +44,29 @@ public class ApiClient {
     }
   }
 
+  /** Hai token của một lần đăng nhập, như client thật đang giữ. */
+  public record Tokens(String access, String refresh) {
+
+    public String[] bearer() {
+      return new String[] {"Authorization", "Bearer " + access};
+    }
+
+    public String[] cookie() {
+      return new String[] {"Cookie", "refresh_token=" + refresh};
+    }
+  }
+
+  public static Tokens tokens(Response response) {
+    if (response.status() != 200) {
+      throw new AssertionError(
+          "Mong 200, nhận " + response.status() + ": " + response.raw().body());
+    }
+    var cookie = response.header("Set-Cookie");
+    return new Tokens(
+        response.json().path("accessToken").asString(),
+        cookie.substring("refresh_token=".length(), cookie.indexOf(';')));
+  }
+
   public Response get(String path, String... headers) {
     return send("GET", path, null, headers);
   }
@@ -81,5 +104,9 @@ public class ApiClient {
 
   public Response register(String email, String password) {
     return post("/api/v1/auth/register", Map.of("email", email, "password", password));
+  }
+
+  public Response login(String email, String password) {
+    return post("/api/v1/auth/login", Map.of("email", email, "password", password));
   }
 }
