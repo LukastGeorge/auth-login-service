@@ -49,7 +49,11 @@ public class SecurityConfig {
                 // Tài liệu API (US-19)
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
                 .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register")
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/v1/auth/register",
+                    "/api/v1/auth/verify-email",
+                    "/api/v1/auth/resend-verification")
                 .permitAll()
                 .anyRequest()
                 .denyAll());

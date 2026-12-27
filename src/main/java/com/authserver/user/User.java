@@ -62,6 +62,22 @@ public class User {
     this.updatedAt = now;
   }
 
+  /** Trạng thái tại một thời điểm; thứ tự ưu tiên theo BR-08. */
+  public AccountStatus status(Instant now) {
+    if (adminLockedAt != null) {
+      return AccountStatus.ADMIN_LOCKED;
+    }
+    if (lockedUntil != null && now.isBefore(lockedUntil)) {
+      return AccountStatus.TEMP_LOCKED;
+    }
+    return emailVerified ? AccountStatus.ACTIVE : AccountStatus.UNVERIFIED;
+  }
+
+  void markEmailVerified(Instant now) {
+    this.emailVerified = true;
+    this.updatedAt = now;
+  }
+
   public UUID getId() {
     return id;
   }
