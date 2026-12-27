@@ -1,12 +1,14 @@
 # Tiến độ
 
-## Đang ở bước: 6 — Release v0.1.0 (chờ Trường duyệt)
+## Đang ở bước: đã phát hành v0.1.0, chưa bắt đầu mốc tiếp theo
 
 ## Phiên gần nhất (2026-12-25 → 2026-12-27)
 - Trường chốt: làm hết 10 issue v0.1, **mỗi issue một nhánh xếp chồng** (nhánh sau tách từ nhánh trước); được push và mở PR,
   **không merge** các PR đó (Trường review và merge).
 - 2026-12-27: theo yêu cầu của Trường, đã merge #20 → #30 vào `main` (`cda7850`, CI xanh), bật "Private vulnerability reporting",
   xoá các nhánh đã merge ở máy và trên GitHub.
+- 2026-12-27: Trường duyệt release. Đã merge PR #31, gắn tag `v0.1.0` (commit `b019918`, CI xanh) và tạo GitHub Release công khai.
+  Phiên bản trong `pom.xml` chuyển sang `0.2.0-SNAPSHOT`.
 - Đã làm trên GitHub: merge PR #3; Dependabot tự đóng PR #1, #4; tạo issue #7–#18 (#17, #18 thuộc Sprint 0, đã đóng).
   Số issue trong `02-requirements.md` mục 6 cộng 6 ra số trên GitHub (#1 → #7 … #10 → #16).
 
@@ -39,8 +41,9 @@
   - PR Dependabot #5 (GitHub Actions) chưa review. `.env` ở máy chưa có `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 
 ## Việc tiếp theo
-1. Trường duyệt PR chuẩn bị release, rồi gắn tag `v0.1.0` trên `main` và tạo GitHub Release.
-2. Sau release: đổi phiên bản trong `pom.xml` thành `0.2.0-SNAPSHOT`.
+1. Trường đọc lại code v0.1 (gợi ý: `SecurityConfig` → `LoginService` → `TokenService` → `PasswordService`) và điền
+   mục "Phần của Trường" trong `docs/retro/v0.1.0.md`.
+2. Trường quyết định hai tồn đọng ở trên (mật khẩu phổ biến, thời hạn lưu nhật ký) và review PR #5.
 3. v1.0 (2FA, Google) đi lại bước 1–3.
 
 ## Phiên trước (2026-12-13)
