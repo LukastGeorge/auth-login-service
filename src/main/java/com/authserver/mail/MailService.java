@@ -36,6 +36,41 @@ public class MailService {
                 .formatted(link("/verify-email", token))));
   }
 
+  /** Link đặt lại mật khẩu (US-09). */
+  public void sendPasswordReset(String to, String token) {
+    events.publishEvent(
+        new MailRequest.Message(
+            to,
+            "Đặt lại mật khẩu",
+            """
+            Chào bạn,
+
+            Mở liên kết sau để đặt mật khẩu mới. Liên kết dùng được một lần trong 30 phút:
+
+            %s
+
+            Nếu bạn không yêu cầu, hãy bỏ qua thư này; mật khẩu của bạn không thay đổi.
+            """
+                .formatted(link("/reset-password", token))));
+  }
+
+  /**
+   * Báo mật khẩu vừa đổi, để chủ tài khoản kịp phản ứng nếu không phải họ làm (AC-09.2, AC-10.1).
+   */
+  public void sendPasswordChanged(String to) {
+    events.publishEvent(
+        new MailRequest.Message(
+            to,
+            "Mật khẩu của bạn đã được đổi",
+            """
+            Chào bạn,
+
+            Mật khẩu tài khoản của bạn vừa được đổi và các thiết bị khác đã bị đăng xuất.
+
+            Nếu không phải bạn làm, hãy dùng chức năng quên mật khẩu để lấy lại tài khoản ngay.
+            """));
+  }
+
   /** Báo cho chủ email biết có người đăng ký lại bằng email của họ (AC-01.3). */
   public void sendRegisterWarning(String to) {
     events.publishEvent(new MailRequest.RegisterWarning(to));

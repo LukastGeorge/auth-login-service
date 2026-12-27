@@ -1,6 +1,6 @@
 package com.authserver.auth;
 
-import com.authserver.common.error.ApiException;
+import com.authserver.common.validation.PasswordPolicy;
 import com.authserver.mail.MailService;
 import com.authserver.user.UserService;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -36,9 +36,7 @@ public class AuthService {
    * thường (Q1, NFR-02).
    */
   public void register(String email, String password) {
-    if (password.equalsIgnoreCase(email)) {
-      throw ApiException.invalidField("password", "Mật khẩu không được trùng email");
-    }
+    PasswordPolicy.requireNotEmail(password, email, "password");
     // Băm TRƯỚC khi tra email, nên cả hai nhánh đều tốn đúng một lần bcrypt và thời gian phản hồi
     // không cho biết email có tồn tại (AC-01.5). Băm ngoài transaction để không giữ kết nối
     // database trong khoảng 0,25 giây chỉ tốn CPU.

@@ -59,4 +59,10 @@ public class SessionService {
   public boolean revokeOwn(UUID userId, UUID sessionId) {
     return sessions.revokeOwn(sessionId, userId, RevokeReason.SESSION_REVOKED, clock.instant()) > 0;
   }
+
+  /** Thu hồi mọi phiên trừ phiên {@code keepSessionId}. */
+  @Transactional
+  public void revokeOthers(UUID userId, UUID keepSessionId, RevokeReason reason) {
+    sessions.revokeOthers(userId, keepSessionId, reason, clock.instant());
+  }
 }

@@ -53,4 +53,17 @@ public class UserService {
   public User get(UUID userId) {
     return users.findById(userId).orElseThrow();
   }
+
+  @Transactional
+  public void changePassword(UUID userId, String passwordHash) {
+    users.getReferenceById(userId).changePassword(passwordHash, clock.instant());
+  }
+
+  /** Đặt mật khẩu mới qua email: chủ email đã được xác nhận nên gỡ luôn khoá tạm (AC-09.2). */
+  @Transactional
+  public void resetPassword(UUID userId, String passwordHash) {
+    var user = users.getReferenceById(userId);
+    user.changePassword(passwordHash, clock.instant());
+    user.clearTemporaryLock(clock.instant());
+  }
 }

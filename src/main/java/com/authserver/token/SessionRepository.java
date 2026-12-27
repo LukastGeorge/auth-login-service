@@ -59,4 +59,12 @@ interface SessionRepository extends JpaRepository<Session, UUID> {
   @Modifying
   @Query("DELETE FROM Session s WHERE s.expiresAt < :cutoff OR s.revokedAt < :cutoff")
   int deleteEndedBefore(Instant cutoff);
+
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      """
+      UPDATE Session s SET s.revokedAt = :now, s.revokeReason = :reason
+      WHERE s.userId = :userId AND s.id <> :keepId AND s.revokedAt IS NULL
+      """)
+  int revokeOthers(UUID userId, UUID keepId, RevokeReason reason, Instant now);
 }
